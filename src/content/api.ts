@@ -48,10 +48,18 @@ interface Envelope<T> {
   error: { code: string; message: string; details?: unknown } | null;
 }
 
-async function request<T>(
-  path: string,
-  init?: { method?: 'GET' | 'POST'; body?: unknown; allow404?: boolean },
-): Promise<T | undefined> {
+export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export interface ApiRequestOptions {
+  method?: ApiMethod;
+  body?: unknown;
+  /** 详情接口：404 视为「没有这条」，返回 undefined */
+  allow404?: boolean;
+  /** 「可选登录」接口（如 /auth/me）：401 视为匿名，返回 undefined */
+  allow401?: boolean;
+}
+
+export async function apiRequest<T>(path: string, init?: ApiRequestOptions): Promise<T | undefined> {
   const controller = new AbortController();
   // 计时器覆盖「拿到响应头」和「读完响应体」两段：服务器吐完头之后卡住不发 body 也会按超时处理
   const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -60,12 +68,16 @@ async function request<T>(
   let body: Envelope<T> | null = null;
   try {
     try {
+      // 只有真的带 body 才声明 Content-Type：收藏的 PUT/DELETE 和登出的 POST 都没有 body，
+      // 只要声明了 application/json，Fastify 的 JSON 解析器就会把空 body 判成 400
+      // （FST_ERR_CTP_EMPTY_JSON_BODY），请求根本到不了路由。
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (method !== 'GET') headers['X-Requested-With'] = 'entroaxiom';
+      if (init?.body !== undefined) headers['Content-Type'] = 'application/json';
+
       res = await fetch(path, {
         method,
-        headers:
-          method === 'GET'
-            ? { Accept: 'application/json' }
-            : { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'entroaxiom' },
+        headers,
         body: init?.body === undefined ? undefined : JSON.stringify(init.body),
         credentials: 'same-origin',
         signal: controller.signal,
@@ -81,6 +93,8 @@ async function request<T>(
       if (init?.allow404) return undefined;
       throw new ApiRequestError('接口不存在（404），请检查反向代理是否转发到后端', 404, 'ENDPOINT_NOT_FOUND');
     }
+    // 「可选登录」：没登录是正常状态，不是错误
+    if (res.status === 401 && init?.allow401) return undefined;
 
     try {
       body = (await res.json()) as Envelope<T>;
@@ -257,44 +271,44 @@ const enc = encodeURIComponent;
 /* ---- 对外接口（与 loader.ts 的 Source 同名） ---- */
 
 export async function listEssays(): Promise<Essay[]> {
-  return ((await request<WireContent[]>(`${API_BASE}/essays`)) ?? []).map((w) => toContent<Essay>(w));
+  return ((await apiRequest<WireContent[]>(`${API_BASE}/essays`)) ?? []).map((w) => toContent<Essay>(w));
 }
 export async function getEssay(id: string): Promise<Essay | undefined> {
-  const w = await request<WireContent>(`${API_BASE}/essays/${enc(id)}`, { allow404: true });
+  const w = await apiRequest<WireContent>(`${API_BASE}/essays/${enc(id)}`, { allow404: true });
   return w ? toContent<Essay>(w) : undefined;
 }
 
 export async function listNotes(): Promise<Note[]> {
-  return ((await request<WireContent[]>(`${API_BASE}/notes`)) ?? []).map((w) => toContent<Note>(w));
+  return ((await apiRequest<WireContent[]>(`${API_BASE}/notes`)) ?? []).map((w) => toContent<Note>(w));
 }
 export async function getNote(id: string): Promise<Note | undefined> {
-  const w = await request<WireContent>(`${API_BASE}/notes/${enc(id)}`, { allow404: true });
+  const w = await apiRequest<WireContent>(`${API_BASE}/notes/${enc(id)}`, { allow404: true });
   return w ? toContent<Note>(w) : undefined;
 }
 
 export async function listFiles(): Promise<FileItem[]> {
-  return ((await request<WireFile[]>(`${API_BASE}/files`)) ?? []).map(toFile);
+  return ((await apiRequest<WireFile[]>(`${API_BASE}/files`)) ?? []).map(toFile);
 }
 export async function getFile(id: string): Promise<FileItem | undefined> {
-  const w = await request<WireFile>(`${API_BASE}/files/${enc(id)}`, { allow404: true });
+  const w = await apiRequest<WireFile>(`${API_BASE}/files/${enc(id)}`, { allow404: true });
   return w ? toFile(w) : undefined;
 }
 
 export async function listShelf(): Promise<ShelfItem[]> {
-  return ((await request<WireShelf[]>(`${API_BASE}/shelf`)) ?? []).map(toShelf);
+  return ((await apiRequest<WireShelf[]>(`${API_BASE}/shelf`)) ?? []).map(toShelf);
 }
 export async function getShelfItem(id: string): Promise<ShelfItem | undefined> {
-  const w = await request<WireShelf>(`${API_BASE}/shelf/${enc(id)}`, { allow404: true });
+  const w = await apiRequest<WireShelf>(`${API_BASE}/shelf/${enc(id)}`, { allow404: true });
   return w ? toShelf(w) : undefined;
 }
 
 export async function listGuestbook(offset = 0, limit = 20): Promise<GuestPage> {
-  const page = await request<{ items: WireGuest[]; total: number }>(`${API_BASE}/guestbook?offset=${offset}&limit=${limit}`);
+  const page = await apiRequest<{ items: WireGuest[]; total: number }>(`${API_BASE}/guestbook?offset=${offset}&limit=${limit}`);
   return { items: (page?.items ?? []).map(toGuest), total: page?.total ?? 0 };
 }
 
 export async function postGuestbook(draft: GuestDraft): Promise<GuestReceipt> {
-  const r = await request<GuestReceipt>(`${API_BASE}/guestbook`, { method: 'POST', body: draft });
+  const r = await apiRequest<GuestReceipt>(`${API_BASE}/guestbook`, { method: 'POST', body: draft });
   if (!r) throw new ApiRequestError('留言接口不存在', 404, 'NOT_FOUND');
   return r;
 }

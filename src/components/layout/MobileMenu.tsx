@@ -2,7 +2,8 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { navItems } from '../../config/site';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
-import { IconDrift, IconSearch } from '../ui/Icons';
+import { useAuth } from '../../auth/AuthContext';
+import { IconDrift, IconKey, IconSearch } from '../ui/Icons';
 
 interface Props {
   open: boolean;
@@ -15,6 +16,7 @@ interface Props {
 export function MobileMenu({ open, onClose, onSearch, onDrift }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
+  const { member } = useAuth();
   // 点菜单外面就会关，不是严格的模态：只做焦点循环，不把背景设为 inert（否则顶栏的菜单按钮点不到）
   useFocusTrap(open, ref, { modal: false, onEscape: onClose });
 
@@ -49,6 +51,9 @@ export function MobileMenu({ open, onClose, onSearch, onDrift }: Props) {
         })}
       </ul>
       <div className="mobile-menu__tools">
+        <Link className="chip" to={member ? '/account' : '/login'} onClick={onClose}>
+          <IconKey size={15} /> {member ? member.nickname : '登录'}
+        </Link>
         <button type="button" className="chip" onClick={() => { onClose(); onSearch(); }}>
           <IconSearch size={15} /> 检索
         </button>

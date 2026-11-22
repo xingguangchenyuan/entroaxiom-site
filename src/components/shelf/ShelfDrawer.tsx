@@ -4,6 +4,7 @@ import { copy } from '../../config/site';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { Stars } from './Stars';
+import { FavoriteButton } from '../reading/FavoriteButton';
 import { IconBook, IconClose, IconDisc, IconExternal, IconFilm } from '../ui/Icons';
 
 export const SHELF_KIND: Record<ShelfKind, { label: string; latin: string; color: string }> = {
@@ -74,6 +75,9 @@ export function ShelfDrawer({ item, onClose }: { item: ShelfItem; onClose: () =>
           <p className="drawer__tags">{item.tags!.map((t) => <span key={t} className="tag">{t}</span>)}</p>
         )}
         <p className="readout drawer__date">{item.date ? `记于 ${item.date}` : ''}</p>
+        <div className="drawer__actions">
+          <FavoriteButton type="shelf" id={item.id} />
+        </div>
         {item.link && (
           <a className="text-action" href={item.link} target="_blank" rel="noreferrer noopener">
             外部链接 <IconExternal size={14} />

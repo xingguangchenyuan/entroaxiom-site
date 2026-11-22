@@ -64,6 +64,15 @@ export default defineConfig(({ mode, command }) => {
         '/uploads': { target: devBackend, changeOrigin: false },
       },
     },
+    // 预览构建产物（vite preview）时同样要转发 /api 与 /uploads：
+    // 预览的是 dist，没有 dev server 的代理，不配的话登录/收藏会 404 →
+    // 页面只会显示「账号服务不可用」，没法在预览里验收。
+    preview: {
+      proxy: {
+        '/api': { target: devBackend, changeOrigin: false },
+        '/uploads': { target: devBackend, changeOrigin: false },
+      },
+    },
   };
 });
 

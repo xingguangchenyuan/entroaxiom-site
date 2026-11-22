@@ -153,6 +153,39 @@ interface ShelfItem {
 
 审核/回复/删除放在你的独立后台：建议表 `guestbook(id, name, email, site, body, sigil, status pending|approved|hidden, reply, reply_at, ip_hash, created_at)`。
 
+## 会员 member
+
+会话是 **httpOnly Cookie**（默认名 `mid`，30 天），前端读不到 token，同源请求自动携带。
+响应信封与上文一致；未登录时 `/auth/me` 与 `/favorites` 返回 401 —— 这对前端是「匿名」而不是错误。
+
+| 方法 | 路径 | 请求 | data |
+|---|---|---|---|
+| POST | `/api/public/auth/register` | `{ email, password, nickname?, avatar? }` → 201 | `{ member }` + Set-Cookie |
+| POST | `/api/public/auth/login` | `{ email, password }` | `{ member }` + Set-Cookie |
+| POST | `/api/public/auth/logout` | —— | `{ ok: true }`（未登录、重复登出也 200） |
+| GET | `/api/public/auth/me` | —— | `{ member }`；匿名 401 `UNAUTHORIZED` |
+| PATCH | `/api/public/auth/me` | `{ nickname?, avatar? }` | `{ member }` |
+| GET | `/api/public/favorites` | —— | `{ items: [{ type, id, createdAt }] }`，新的在前 |
+| PUT / DELETE | `/api/public/favorites/{type}/{id}` | —— | `{ active: true / false }`，收藏与取消都幂等 |
+| GET | `/api/public/favorites/counts?type=essay&ids=a,b` | —— | `{ counts: { <id>: <n> } }`；**匿名可读**，`type` 必填、`ids` 最多 60 个 |
+
+```ts
+interface Member {
+  id: string;
+  email: string;
+  nickname: string;                 // 2–24 字，按 Unicode 码点计
+  avatar: 'sun' | 'moon' | 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn' | null;
+  createdAt: string;                // ISO 8601
+}
+```
+
+- 口令 10–72 位，至少一个字母 + 一个数字；邮箱 ≤254；不传 `nickname` 时取邮箱 `@` 前的前 16 个字符。
+- `PATCH` 只改出现的字段：`avatar` 显式传 `null` 才清空，省略表示保持原值。
+- `avatar` 与留言区共用七个印记 key；前端按 key 渲染 SVG，不接受任意图片地址。
+- 所有写请求（POST / PUT / PATCH / DELETE）必须同源（`Origin` 或 `Referer`）**且**带 `X-Requested-With: entroaxiom`，否则 403 `FORBIDDEN`。
+- 收藏类型只有 `essay / note / shelf / file`；目标必须**当前公开**，否则 404 `NOT_FOUND`（不区分「不存在」与「私密」，避免泄露）。
+- 错误码：`EMAIL_TAKEN`(409)、`INVALID_CREDENTIALS`(401，邮箱不存在与口令错误同一句话)、`UNAUTHORIZED`(401)、`VALIDATION_ERROR`(422，`details: [{ loc, msg }]`)、`RATE_LIMITED`(429，`details.retryAfter` 为秒数)。
+
 ## 演示模式
 
 `npm run dev:demo` / `build:demo` 不请求任何接口，数据来自 `src/content/demo/`；留言提交保存在浏览器 localStorage（`entroaxiom:demo-guestbook`）。

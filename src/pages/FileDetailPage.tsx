@@ -14,6 +14,7 @@ import { ErrorState } from '../components/state/ErrorState';
 import { NotFoundState } from '../components/state/NotFoundState';
 import { Knob } from '../components/ui/Knob';
 import { IconBack, IconDownload } from '../components/ui/Icons';
+import { FavoriteButton } from '../components/reading/FavoriteButton';
 
 /** 可预览文件的展示区：图片（点击放大）、PDF（内嵌，不可用时回退） */
 function FilePreview({ file }: { file: FileItem }) {
@@ -92,7 +93,10 @@ export function FileDetailPage() {
         <div>
           <h1 className="file-head__name">{file.name}</h1>
           {file.description && <p className="file-head__desc">{file.description}</p>}
-          <DemoBadge />
+          <div className="file-head__meta">
+            <DemoBadge />
+            <FavoriteButton type="file" id={file.id} />
+          </div>
         </div>
       </header>
 

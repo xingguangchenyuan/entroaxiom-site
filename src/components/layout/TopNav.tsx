@@ -6,6 +6,7 @@ import { AxiomMark } from './AxiomMark';
 import { MobileMenu } from './MobileMenu';
 import { OPEN_MENU_EVENT } from './OrbitDock';
 import { usePalette } from './CommandPalette';
+import { AccountButton } from '../auth/AccountButton';
 import { IconDrift, IconMenu, IconClose, IconSearch } from '../ui/Icons';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -107,6 +108,7 @@ export function TopNav() {
           <button type="button" className="nav__tool" onClick={drift} aria-label="漂流：随机去一篇内容" title="漂流">
             <IconDrift size={18} />
           </button>
+          <AccountButton />
           <button
             type="button"
             className="nav__tool nav__menu-toggle menu-toggle"

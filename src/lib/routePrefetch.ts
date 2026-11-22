@@ -22,6 +22,9 @@ export const ROUTES = {
   guestbook: () => import('../pages/GuestbookPage').then((m) => ({ default: m.GuestbookPage })),
   atlas: () => import('../pages/AtlasPage').then((m) => ({ default: m.AtlasPage })),
   axioms: () => import('../pages/AxiomsPage').then((m) => ({ default: m.AxiomsPage })),
+  login: () => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+  register: () => import('../pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+  account: () => import('../pages/AccountPage').then((m) => ({ default: m.AccountPage })),
 } satisfies Record<string, Chunk>;
 
 /** 一级路径 → 列表页分块；带二级路径时 → 详情页分块 */
@@ -33,6 +36,9 @@ const LIST: Record<string, Chunk> = {
   guestbook: ROUTES.guestbook,
   atlas: ROUTES.atlas,
   axioms: ROUTES.axioms,
+  login: ROUTES.login,
+  register: ROUTES.register,
+  account: ROUTES.account,
 };
 const DETAIL: Record<string, Chunk> = {
   essays: ROUTES.essay,

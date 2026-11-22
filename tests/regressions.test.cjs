@@ -98,6 +98,65 @@ test('guestbook: POST sends JSON + X-Requested-With; 429 → RATE_LIMITED; 422 k
   await assert.rejects(invalid.postGuestbook({ name: 'a', body: 'hello', sigil: 'sun' }), (e) => e.status === 422 && Array.isArray(e.details));
 });
 
+/* ---------------- content/authApi.ts ---------------- */
+
+test('收藏 / 登出：没有 body 的写请求不能带 Content-Type（否则 Fastify 把空 JSON 判 400）', async () => {
+  const seen = [];
+  const auth = runtime(async (url, init) => {
+    seen.push({ url: String(url), init });
+    if (String(url).includes('/auth/logout')) return response({ ok: true });
+    return response({ active: init.method === 'PUT' });
+  })('./content/authApi');
+
+  await auth.logoutMember();
+  await auth.addFavorite('essay', 'demo-essay-1');
+  await auth.removeFavorite('essay', 'demo-essay-1');
+
+  assert.equal(seen.length, 3);
+  for (const { init } of seen) {
+    assert.notEqual(init.method, 'GET');
+    assert.equal(init.headers['X-Requested-With'], 'entroaxiom');
+    assert.equal('Content-Type' in init.headers, false, `不该带 Content-Type：${JSON.stringify(init.headers)}`);
+    assert.equal(init.body, undefined);
+  }
+});
+
+test('注册：星符 avatar 与邮箱密码一起提交', async () => {
+  let init;
+  const auth = runtime(async (_url, i) => {
+    init = i;
+    return response({ member: { id: 'm1', email: 'a@b.c', nickname: '读者', avatar: 'mars', createdAt: '2026-01-01T00:00:00Z' } }, 201);
+  })('./content/authApi');
+  const member = await auth.registerMember({ email: 'a@b.c', password: 'Pass-123456', nickname: '读者', avatar: 'mars' });
+  assert.equal(init.headers['Content-Type'], 'application/json');
+  assert.equal(init.body, JSON.stringify({ email: 'a@b.c', password: 'Pass-123456', nickname: '读者', avatar: 'mars' }));
+  assert.equal(member.avatar, 'mars');
+  assert.equal(member.nickname, '读者');
+});
+
+test('会员响应是 {member} 包裹：注册 / 登录 / me / PATCH 都要解包', async () => {
+  const wire = { id: 'm1', email: 'a@b.c', nickname: '读者', avatar: 'moon', createdAt: '2026-01-01T00:00:00Z' };
+  const auth = runtime(async () => response({ member: wire }))('./content/authApi');
+  const me = await auth.fetchMe();
+  assert.equal(me.nickname, '读者');
+  assert.equal(me.email, 'a@b.c');
+  const loggedIn = await auth.loginMember({ email: 'a@b.c', password: 'Pass-123456' });
+  assert.equal(loggedIn.createdAt, '2026-01-01T00:00:00Z');
+  const patched = await auth.updateMemberProfile({ nickname: '新名字' });
+  assert.equal(patched.avatar, 'moon');
+});
+
+test('登录失败：401 → INVALID_CREDENTIALS，登出 401 不抛错', async () => {
+  const bad = runtime(async () => response(null, 401, { code: 'INVALID_CREDENTIALS', message: '邮箱或密码不对' }))('./content/authApi');
+  await assert.rejects(bad.loginMember({ email: 'a@b.c', password: 'nope' }), (e) => e.code === 'INVALID_CREDENTIALS' && e.status === 401);
+
+  const anonymous = runtime(async () => response(null, 401, { code: 'UNAUTHORIZED', message: '未登录' }))('./content/authApi');
+  assert.equal(await anonymous.fetchMe(), undefined);
+  // vm 跨 realm，不能 deepEqual 比较数组，只断言形状
+  const favorites = await anonymous.listFavorites();
+  assert.ok(Array.isArray(favorites) && favorites.length === 0);
+});
+
 /* ---------------- lib/guestbook.ts ---------------- */
 
 test('validateGuest: trims, normalizes site, rejects bad input', () => {

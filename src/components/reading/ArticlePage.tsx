@@ -16,6 +16,7 @@ import { DemoBadge } from '../list/DemoBadge';
 import { ErrorState } from '../state/ErrorState';
 import { NotFoundState } from '../state/NotFoundState';
 import { IconBack, IconClock } from '../ui/Icons';
+import { FavoriteButton } from './FavoriteButton';
 
 type Kind = 'essays' | 'notes';
 
@@ -78,6 +79,7 @@ export function ArticlePage({ kind }: { kind: Kind }) {
           {item.updated && item.date && item.updated !== item.date && <time className="article__time">更新于 {item.updated}</time>}
           <span className="article__time"><IconClock size={14} /> 约 {minutes} 分钟</span>
           <DemoBadge />
+          <FavoriteButton type={kind === 'essays' ? 'essay' : 'note'} id={item.id} />
         </div>
         {item.summary && <p className="article__abstract">{item.summary}</p>}
       </header>

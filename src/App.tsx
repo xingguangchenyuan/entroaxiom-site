@@ -8,6 +8,7 @@ import { TopNav } from './components/layout/TopNav';
 import { OrbitDock } from './components/layout/OrbitDock';
 import { Footer } from './components/layout/Footer';
 import { PaletteProvider } from './components/layout/CommandPalette';
+import { AuthProvider } from './auth/AuthContext';
 import { ErrorBoundary } from './components/state/ErrorBoundary';
 import { useScrollRestore } from './hooks/useScrollRestore';
 import { useRouteFocus } from './hooks/useRouteFocus';
@@ -33,11 +34,18 @@ const FileDetailPage = lazy(ROUTES.file);
 const GuestbookPage = lazy(ROUTES.guestbook);
 const AtlasPage = lazy(ROUTES.atlas);
 const AxiomsPage = lazy(ROUTES.axioms);
+const LoginPage = lazy(ROUTES.login);
+const RegisterPage = lazy(ROUTES.register);
+const AccountPage = lazy(ROUTES.account);
 
 /** 非模块页面的天空色调 */
 const PAGE_TINT: Record<string, [number, number, number]> = {
   '/atlas': [0.2, 0.08, 0.16],
   '/axioms': [0.18, 0.12, 0.04],
+  // 账号相关：登录偏视界玫瑰、注册偏极光、个人中心偏恒星金
+  '/login': [0.16, 0.06, 0.1],
+  '/register': [0.04, 0.14, 0.1],
+  '/account': [0.16, 0.11, 0.03],
 };
 
 /** 分块加载期间的占位：沿用列表页已有的骨架样式，高度不跳动 */
@@ -165,6 +173,9 @@ function Shell() {
                 <Route path="/guestbook" element={<GuestbookPage />} />
                 <Route path="/atlas" element={<AtlasPage />} />
                 <Route path="/axioms" element={<AxiomsPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/account" element={<AccountPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
@@ -179,8 +190,10 @@ function Shell() {
 
 export default function App() {
   return (
-    <PaletteProvider>
-      <Shell />
-    </PaletteProvider>
+    <AuthProvider>
+      <PaletteProvider>
+        <Shell />
+      </PaletteProvider>
+    </AuthProvider>
   );
 }

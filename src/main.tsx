@@ -19,6 +19,8 @@ import './styles/atlas.css';
 import './styles/pages.css';
 import './styles/guestbook.css';
 import './styles/shelf.css';
+// 账号层（登录 / 注册 / 个人中心 / 收藏星标）放在模块样式之后、移动端覆盖层之前
+import './styles/auth.css';
 // 移动端覆盖层必须最后加载，才能盖住上面各模块的桌面版式
 import './styles/mobile.css';
 

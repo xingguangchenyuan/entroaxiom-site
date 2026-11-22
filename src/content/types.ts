@@ -118,3 +118,29 @@ export interface GuestReceipt {
 
 /** 进入全站索引（搜索、星图、漂流）的内容类型 */
 export type ContentType = 'essays' | 'notes' | 'files' | 'shelf';
+
+/* ---------------- 会员（站点账号） ---------------- */
+
+/**
+ * 前台会员。与站长后台账号是两套体系：这里只有站点访客的公开资料，
+ * 不含任何角色 / 权限字段。
+ */
+export interface Member {
+  id: string;
+  email: string;
+  nickname: string;
+  /** 星符（复用留言区的七个古典行星符号）；null 表示没选 */
+  avatar: SigilKey | null;
+  /** ISO 时间 */
+  createdAt: string;
+}
+
+/** 可收藏的四种内容（单数形式，与后端契约一致） */
+export type FavoriteType = 'essay' | 'note' | 'shelf' | 'file';
+
+export interface FavoriteRef {
+  type: FavoriteType;
+  id: string;
+  createdAt: string;
+}
+

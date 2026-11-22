@@ -76,10 +76,10 @@ main { flex: 1; }
   box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.8);
 }
 .nav__brand { display: flex; align-items: center; gap: 10px; flex: none; }
-.nav__mark { width: 34px; height: 34px; color: var(--bone); }
-.nav__mark .mark__orbit { transform-origin: 20px 20px; }
-.nav__brand:hover .mark__orbit--a { animation: spin 6s linear infinite; }
-.nav__brand:hover .mark__orbit--b { animation: spin 9s linear infinite reverse; }
+/* 站标是 484×264 的横版（∞ + 余波 + 星尘），只锁高度、宽度按比例走 */
+.nav__mark { width: auto; height: 34px; color: var(--bone); transition: filter var(--dur-3); }
+/* 弧形是层层套叠的轨道，转起来会露馅；悬停改成整体提亮 + 一点星辉 */
+.nav__brand:hover .nav__mark { filter: brightness(1.18) drop-shadow(0 0 10px rgba(141, 184, 255, 0.35)); }
 @keyframes spin { to { rotate: 360deg; } }
 .nav__name { display: flex; flex-direction: column; line-height: 1.05; }
 .nav__word { font-family: var(--font-latin); font-size: 1.02rem; letter-spacing: 0.14em; color: var(--bone); }
@@ -174,7 +174,7 @@ main { flex: 1; }
   display: grid; grid-template-columns: 1.1fr 1.4fr 1fr; gap: 40px;
 }
 .footer__brand { display: flex; gap: 14px; align-items: flex-start; }
-.footer__mark { width: 44px; height: 44px; color: var(--bone); flex: none; }
+.footer__mark { width: auto; height: 44px; color: var(--bone); flex: none; }
 .footer__name { font-family: var(--font-latin); letter-spacing: 0.16em; font-size: 1.05rem; }
 .footer__tag { color: var(--dust); font-size: var(--t-sm); margin-top: 6px; max-width: 22em; }
 .footer__nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; align-content: start; }

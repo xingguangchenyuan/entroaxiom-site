@@ -148,7 +148,7 @@
   }
 
   .nav__mark {
-    width: 26px;
+    width: auto;
     height: 26px;
   }
 
@@ -1400,7 +1400,7 @@
   }
 
   .nav__mark {
-    width: 24px;
+    width: auto;
     height: 24px;
   }
 
