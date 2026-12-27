@@ -1,8 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { navItems } from '../../config/site';
+import { isNavActive, navItems } from '../../config/site';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '../../auth/useAuth';
 import { IconDrift, IconKey, IconSearch } from '../ui/Icons';
 
 interface Props {
@@ -38,7 +38,7 @@ export function MobileMenu({ open, onClose, onSearch, onDrift }: Props) {
     <div id="mobile-menu" className="mobile-menu glass lit" ref={ref}>
       <ul className="mobile-menu__list" role="list">
         {navItems.map((item, i) => {
-          const active = item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
+          const active = isNavActive(pathname, item);
           return (
             <li key={item.to} style={{ ['--i' as string]: i, ['--c' as string]: item.color ?? 'var(--sol)' } as CSSProperties}>
               <Link to={item.to} onClick={onClose} className="mobile-menu__link" aria-current={active ? 'page' : undefined}>

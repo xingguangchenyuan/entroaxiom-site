@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { byRecent, searchEntries, type Entry } from '../../content/corpus';
 import { useCorpus } from '../../hooks/useCorpus';
@@ -7,25 +7,14 @@ import { worldByKey } from '../../config/worlds';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useDrift } from '../../hooks/useDrift';
+import { PaletteContext } from '../../hooks/usePalette';
 import { isImeComposing } from '../../lib/ime';
 import { OTHER_MODAL_SELECTOR, paletteShortcut } from '../../lib/paletteShortcut';
 import { IconDrift, IconFile, IconNote, IconSearch, IconArrow, IconFeather, IconBook } from '../ui/Icons';
 
-interface PaletteApi {
-  open: () => void;
-  close: () => void;
-}
-const Ctx = createContext<PaletteApi | null>(null);
-
 /** 除命令面板外是否已有模态弹层（图片灯箱、书影音抽屉、欢迎层） */
 function hasOtherModalOpen(): boolean {
   return document.querySelector(OTHER_MODAL_SELECTOR) !== null;
-}
-
-export function usePalette(): PaletteApi {
-  const v = useContext(Ctx);
-  if (!v) throw new Error('usePalette 必须在 PaletteProvider 内使用');
-  return v;
 }
 
 const kindIcon = { essays: IconFeather, notes: IconNote, files: IconFile, shelf: IconBook } as const;
@@ -69,10 +58,10 @@ export function PaletteProvider({ children }: { children: ReactNode }) {
   }, [isOpen]);
 
   return (
-    <Ctx.Provider value={api}>
+    <PaletteContext.Provider value={api}>
       {children}
       {isOpen && <PaletteDialog onClose={close} />}
-    </Ctx.Provider>
+    </PaletteContext.Provider>
   );
 }
 
@@ -184,6 +173,11 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
           <kbd className="palette__esc">Esc</kbd>
         </div>
         <p className="sr-only" role="status" aria-live="polite">{statusText}</p>
+        {corpus && corpus.failed.length > 0 && (
+          <p className="palette__empty" role="status">
+            {corpus.failed.map((kind) => worldByKey[kind].module).join('、')}暂时无法检索。
+          </p>
+        )}
         <ul id="pal-list" className="palette__list" role="listbox" aria-label="结果">
           {rows.map((r, i) => {
             const header = r.group !== lastGroup ? r.group : null;

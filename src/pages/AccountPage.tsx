@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth } from '../auth/useAuth';
 import { ApiRequestError } from '../content/api';
 import type { ContentType, FavoriteType, SigilKey } from '../content/types';
-import { useCorpus } from '../hooks/useCorpus';
+import { contentLink } from '../content/corpus';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { formatDate, formatDateTime } from '../lib/format';
+import { formatDateTime } from '../lib/format';
 import { nicknameProblem } from '../lib/memberForm';
-import { Sigil, SIGIL_KEYS, SIGIL_META } from '../components/guestbook/Sigil';
+import { SIGIL_KEYS, SIGIL_META } from '../config/sigils';
+import { Sigil } from '../components/guestbook/Sigil';
 import { Knob } from '../components/ui/Knob';
 import { IconCheck, IconEdit, IconLogout } from '../components/ui/Icons';
 import { EmptyState } from '../components/state/EmptyState';
+import { ErrorState } from '../components/state/ErrorState';
 
 /** 收藏契约用单数（essay），语料表用复数（essays），这里是两者唯一的换算点 */
 const TYPE_META: Record<FavoriteType, { corpus: ContentType; label: string; latin: string; path: string }> = {
@@ -22,17 +24,13 @@ const TYPE_META: Record<FavoriteType, { corpus: ContentType; label: string; lati
 
 const TYPE_ORDER: FavoriteType[] = ['essay', 'note', 'shelf', 'file'];
 
-/**
- * 个人中心：一张「坐标卡」。
- *
- * 左边是身份（星符、称呼、邮箱、登出），右边是收藏 —— 收藏只存了 type + id，
- * 标题与链接从全站语料里取；取不到的（内容转为私密或已删除）如实标成「已不在公开范围」。
- */
+/** 收藏摘要由会员接口返回。只有明确返回 null 时才显示已下架。 */
 export function AccountPage() {
   useDocumentTitle('我的坐标');
   const navigate = useNavigate();
-  const { member, status, favorites, updateProfile, logout, unavailable } = useAuth();
-  const corpus = useCorpus();
+  const {
+    member, status, favorites, favoriteSummaries, favoriteStatus, refreshFavorites, updateProfile, logout, unavailable,
+  } = useAuth();
 
   const [nickname, setNickname] = useState(member?.nickname ?? '');
   const [savingName, setSavingName] = useState(false);
@@ -49,18 +47,6 @@ export function AccountPage() {
   useEffect(() => {
     if (memberNickname !== undefined) setNickname(memberNickname);
   }, [memberId, memberNickname]);
-
-  const entries = useMemo(() => {
-    const map = new Map<string, { title: string; to: string; meta?: string }>();
-    if (corpus.status === 'ready') {
-      for (const e of corpus.corpus.entries) {
-        const type = (Object.keys(TYPE_META) as FavoriteType[]).find((t) => TYPE_META[t].corpus === e.kind);
-        if (!type) continue;
-        map.set(`${type}:${e.id}`, { title: e.title, to: e.to, meta: formatDate(e.date) });
-      }
-    }
-    return map;
-  }, [corpus]);
 
   const grouped = useMemo(() => {
     const groups: Record<FavoriteType, string[]> = { essay: [], note: [], shelf: [], file: [] };
@@ -212,10 +198,14 @@ export function AccountPage() {
 
         <section className="account__card glass account__favs" aria-labelledby="account-fav-title">
           <h2 id="account-fav-title" className="account__card-title">
-            收藏<span className="account__count mono">{total}</span>
+            收藏{favoriteStatus === 'ready' && <span className="account__count mono">{total}</span>}
           </h2>
 
-          {total === 0 ? (
+          {favoriteStatus === 'loading' ? (
+            <div role="status" className="skeleton" aria-label="正在读取收藏"><div className="skeleton__row" /></div>
+          ) : favoriteStatus === 'error' ? (
+            <ErrorState message="暂时无法读取收藏。" onRetry={() => void refreshFavorites()} />
+          ) : total === 0 ? (
             <EmptyState message="还没有收藏" hint="在随笔、笔记、书影音或文件页点一下星标，它就会排到这里的轨道上。" />
           ) : (
             <div className="account__groups">
@@ -228,20 +218,21 @@ export function AccountPage() {
                   </h3>
                   <ul className="account__fav-list" role="list">
                     {grouped[type].map((key) => {
-                      const hit = entries.get(key);
-                      if (!hit) {
+                      const id = key.slice(type.length + 1);
+                      const summary = favoriteSummaries.get(key);
+                      if (summary === null) {
                         return (
                           <li key={key} className="account__fav is-missing">
                             <span className="account__fav-title">这条内容已不在公开范围</span>
-                            <span className="readout">{key.split(':')[1]}</span>
+                            <span className="readout">{id}</span>
                           </li>
                         );
                       }
                       return (
                         <li key={key} className="account__fav">
-                          <Link to={hit.to} className="account__fav-link">
-                            <span className="account__fav-title">{hit.title}</span>
-                            {hit.meta && <span className="readout">{hit.meta}</span>}
+                          <Link to={contentLink(TYPE_META[type].corpus, id)} className="account__fav-link">
+                            <span className="account__fav-title">{summary?.title ?? id}</span>
+                            {summary?.date && <span className="readout">{summary.date}</span>}
                           </Link>
                         </li>
                       );

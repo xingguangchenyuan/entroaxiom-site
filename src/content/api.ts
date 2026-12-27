@@ -26,6 +26,11 @@ import type {
   SigilKey,
 } from './types';
 
+import { SIGIL_KEYS } from '../config/sigils';
+import { PUBLIC_API } from './contract.generated';
+import type { ContentIndex, ContentVersion, Envelope, HomeData, WireContent, WireFile, WireGuest, WireShelf } from './contract.generated';
+export type { Envelope, WireContent, WireFile, WireGuest, WireShelf } from './contract.generated';
+
 const TIMEOUT_MS = 15000;
 export const API_BASE = '/api/public';
 
@@ -42,12 +47,6 @@ export class ApiRequestError extends Error {
   }
 }
 
-interface Envelope<T> {
-  success: boolean;
-  data: T | null;
-  error: { code: string; message: string; details?: unknown } | null;
-}
-
 export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export interface ApiRequestOptions {
@@ -59,6 +58,8 @@ export interface ApiRequestOptions {
   allow401?: boolean;
 }
 
+export function apiRequest<T>(path: string): Promise<T>;
+export function apiRequest<T>(path: string, init?: ApiRequestOptions): Promise<T | undefined>;
 export async function apiRequest<T>(path: string, init?: ApiRequestOptions): Promise<T | undefined> {
   const controller = new AbortController();
   // 计时器覆盖「拿到响应头」和「读完响应体」两段：服务器吐完头之后卡住不发 body 也会按超时处理
@@ -106,7 +107,7 @@ export async function apiRequest<T>(path: string, init?: ApiRequestOptions): Pro
     window.clearTimeout(timer);
   }
 
-  if (!res.ok || !body || body.success !== true || body.data === null) {
+  if (!res.ok || !body || body.success !== true || body.data == null) {
     throw new ApiRequestError(
       body?.error?.message ?? (res.status === 429 ? '提交太频繁了，稍后再试' : `请求失败（${res.status}）`),
       res.status,
@@ -119,72 +120,10 @@ export async function apiRequest<T>(path: string, init?: ApiRequestOptions): Pro
 
 /* ---- 后端返回形状 → 前端类型 ---- */
 
-export interface WireContent {
-  id: string;
-  title: string;
-  summary: string;
-  category: string | null;
-  tags: string[] | null;
-  date: string | null;
-  updated: string | null;
-  body?: string;
-  mood?: string | null;
-  place?: string | null;
-}
-
-export interface WireFile {
-  id: string;
-  name: string;
-  ext: string;
-  kind: string;
-  size: number;
-  updatedAt: string | null;
-  /** 老字段：公开地址。私密文件必须为 null */
-  src?: string | null;
-  /** 新契约字段：与 src 等价，优先使用 */
-  publicSrc?: string | null;
-  /** 更明确的新契约字段：`publicUrl` / `visible` / `mime` / `status` */
-  publicUrl?: string | null;
-  visible?: boolean;
-  visibility?: 'public' | 'private';
-  mime?: string | null;
-  status?: 'ready' | 'processing' | 'failed';
-  createdAt?: string | null;
-  description: string | null;
-}
-
-export interface WireShelf {
-  id: string;
-  kind: string;
-  title: string;
-  creator: string;
-  year: number | null;
-  rating: number | null;
-  status: string;
-  date: string | null;
-  tags: string[] | null;
-  quote: string | null;
-  review: string | null;
-  cover: string | null;
-  /** 后台新契约：封面可直接使用的公开地址（私密或未发布时为 null） */
-  coverUrl?: string | null;
-  link: string | null;
-}
-
-export interface WireGuest {
-  id: string;
-  name: string;
-  site: string | null;
-  body: string;
-  sigil: string | null;
-  createdAt: string;
-  reply: { body: string; createdAt: string } | null;
-}
-
 const FILE_KINDS: readonly FileKind[] = ['image', 'pdf', 'archive', 'doc', 'other'];
 const SHELF_KINDS: readonly ShelfKind[] = ['book', 'film', 'music'];
 const SHELF_STATUS: readonly ShelfStatus[] = ['done', 'doing', 'want'];
-export const SIGILS: readonly SigilKey[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
+export const SIGILS: readonly SigilKey[] = SIGIL_KEYS;
 
 const pick = <T extends string>(list: readonly T[], v: string | null | undefined, fallback: T): T =>
   v && (list as readonly string[]).includes(v) ? (v as T) : fallback;
@@ -270,45 +209,49 @@ const enc = encodeURIComponent;
 
 /* ---- 对外接口（与 loader.ts 的 Source 同名） ---- */
 
+export const getHome = () => apiRequest<HomeData>(PUBLIC_API.home);
+export const getContentIndex = () => apiRequest<ContentIndex>(PUBLIC_API.contentIndex);
+export const getContentVersion = () => apiRequest<ContentVersion>(PUBLIC_API.contentVersion);
+
 export async function listEssays(): Promise<Essay[]> {
-  return ((await apiRequest<WireContent[]>(`${API_BASE}/essays`)) ?? []).map((w) => toContent<Essay>(w));
+  return ((await apiRequest<WireContent[]>(PUBLIC_API.essays)) ?? []).map((w) => toContent<Essay>(w));
 }
 export async function getEssay(id: string): Promise<Essay | undefined> {
-  const w = await apiRequest<WireContent>(`${API_BASE}/essays/${enc(id)}`, { allow404: true });
+  const w = await apiRequest<WireContent>(`${PUBLIC_API.essays}/${enc(id)}`, { allow404: true });
   return w ? toContent<Essay>(w) : undefined;
 }
 
 export async function listNotes(): Promise<Note[]> {
-  return ((await apiRequest<WireContent[]>(`${API_BASE}/notes`)) ?? []).map((w) => toContent<Note>(w));
+  return ((await apiRequest<WireContent[]>(PUBLIC_API.notes)) ?? []).map((w) => toContent<Note>(w));
 }
 export async function getNote(id: string): Promise<Note | undefined> {
-  const w = await apiRequest<WireContent>(`${API_BASE}/notes/${enc(id)}`, { allow404: true });
+  const w = await apiRequest<WireContent>(`${PUBLIC_API.notes}/${enc(id)}`, { allow404: true });
   return w ? toContent<Note>(w) : undefined;
 }
 
 export async function listFiles(): Promise<FileItem[]> {
-  return ((await apiRequest<WireFile[]>(`${API_BASE}/files`)) ?? []).map(toFile);
+  return ((await apiRequest<WireFile[]>(PUBLIC_API.files)) ?? []).map(toFile);
 }
 export async function getFile(id: string): Promise<FileItem | undefined> {
-  const w = await apiRequest<WireFile>(`${API_BASE}/files/${enc(id)}`, { allow404: true });
+  const w = await apiRequest<WireFile>(`${PUBLIC_API.files}/${enc(id)}`, { allow404: true });
   return w ? toFile(w) : undefined;
 }
 
 export async function listShelf(): Promise<ShelfItem[]> {
-  return ((await apiRequest<WireShelf[]>(`${API_BASE}/shelf`)) ?? []).map(toShelf);
+  return ((await apiRequest<WireShelf[]>(PUBLIC_API.shelf)) ?? []).map(toShelf);
 }
 export async function getShelfItem(id: string): Promise<ShelfItem | undefined> {
-  const w = await apiRequest<WireShelf>(`${API_BASE}/shelf/${enc(id)}`, { allow404: true });
+  const w = await apiRequest<WireShelf>(`${PUBLIC_API.shelf}/${enc(id)}`, { allow404: true });
   return w ? toShelf(w) : undefined;
 }
 
 export async function listGuestbook(offset = 0, limit = 20): Promise<GuestPage> {
-  const page = await apiRequest<{ items: WireGuest[]; total: number }>(`${API_BASE}/guestbook?offset=${offset}&limit=${limit}`);
+  const page = await apiRequest<{ items: WireGuest[]; total: number }>(`${PUBLIC_API.guestbook}?offset=${offset}&limit=${limit}`);
   return { items: (page?.items ?? []).map(toGuest), total: page?.total ?? 0 };
 }
 
 export async function postGuestbook(draft: GuestDraft): Promise<GuestReceipt> {
-  const r = await apiRequest<GuestReceipt>(`${API_BASE}/guestbook`, { method: 'POST', body: draft });
+  const r = await apiRequest<GuestReceipt>(PUBLIC_API.guestbook, { method: 'POST', body: draft });
   if (!r) throw new ApiRequestError('留言接口不存在', 404, 'NOT_FOUND');
   return r;
 }

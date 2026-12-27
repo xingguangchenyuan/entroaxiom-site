@@ -62,8 +62,9 @@ export function peekCache<T>(key: string, ttl = CACHE_TTL_MS): T | undefined {
   return fresh(s, ttl) ? (s.value as T) : undefined;
 }
 
-export function clearCache(): void {
-  slots.clear();
+export function clearCache(key?: string): void {
+  if (key === undefined) slots.clear();
+  else slots.delete(key);
 }
 
 subscribeContentChanges(clearCache);

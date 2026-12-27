@@ -10,6 +10,7 @@
 
 import * as api from './api';
 import { cached, peekCache } from './cache';
+import type { ContentIndex, HomeData } from './contract.generated';
 import type { Essay, FileItem, GuestDraft, GuestPage, GuestReceipt, Note, ShelfItem } from './types';
 
 export const CONTENT_SOURCE: 'official' | 'demo' =
@@ -24,6 +25,8 @@ export { ApiRequestError } from './api';
 const demo = import.meta.env.VITE_CONTENT_SOURCE === 'demo' ? import('./localSource') : null;
 
 export interface Source {
+  getContentIndex(): Promise<ContentIndex>;
+  getHome(): Promise<HomeData>;
   listEssays(): Promise<Essay[]>;
   getEssay(id: string): Promise<Essay | undefined>;
   listNotes(): Promise<Note[]>;
@@ -38,6 +41,8 @@ export interface Source {
 const source = (): Promise<Source> => (demo ?? Promise.resolve(api));
 
 /* 列表 / 详情走内存缓存（见 cache.ts）：同一份数据短时间内只请求一次。留言簿不缓存（提交后要立刻看到） */
+export const getHome = (): Promise<HomeData> => cached('home', async () => (await source()).getHome());
+export const getContentIndex = async (): Promise<ContentIndex> => (await source()).getContentIndex();
 export const listEssays = (): Promise<Essay[]> => cached('essays', async () => (await source()).listEssays());
 export const getEssay = (id: string): Promise<Essay | undefined> => cached(`essay:${id}`, async () => (await source()).getEssay(id));
 export const listNotes = (): Promise<Note[]> => cached('notes', async () => (await source()).listNotes());
@@ -51,6 +56,7 @@ export const listGuestbook = async (offset = 0, limit = 20): Promise<GuestPage> 
 export const postGuestbook = async (draft: GuestDraft): Promise<GuestReceipt> => (await source()).postGuestbook(draft);
 
 /* 同步读缓存：命中时页面挂载就是 ready 状态，不再闪一帧骨架 */
+export const peekHome = (): HomeData | undefined => peekCache<HomeData>('home');
 export const peekEssays = (): Essay[] | undefined => peekCache<Essay[]>('essays');
 export const peekEssay = (id: string): Essay | undefined => peekCache<Essay>(`essay:${id}`);
 export const peekNotes = (): Note[] | undefined => peekCache<Note[]>('notes');

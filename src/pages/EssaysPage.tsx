@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { copy } from '../config/site';
 import { worldByKey } from '../config/worlds';
 import { listEssays, peekEssays } from '../content/loader';
+import type { Essay } from '../content/types';
 import { useAsync } from '../hooks/useAsync';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ALL, useListQuery } from '../hooks/useListQuery';
@@ -16,6 +17,7 @@ import { ErrorState } from '../components/state/ErrorState';
 import { NoResults } from '../components/state/NoResults';
 
 const MONTHS = ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const EMPTY_ESSAYS: Essay[] = [];
 
 /**
  * 随笔：一条竖直的“余烬时间线”。
@@ -28,7 +30,7 @@ export function EssaysPage() {
   const state = useAsync(() => listEssays(), [], peekEssays);
   const { query, category, setQuery, setCategory, clear } = useListQuery();
 
-  const all = state.status === 'ready' ? state.data : [];
+  const all = state.status === 'ready' ? state.data : EMPTY_ESSAYS;
   const { categories, counts } = useMemo(() => categoryCounts(all), [all]);
   const shown = useMemo(() => filterItems(all, query, category, 'recent'), [all, query, category]);
   const years = useMemo(() => groupByYear(shown), [shown]);

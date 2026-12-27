@@ -1,36 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as memberApi from '../content/authApi';
 import { favoriteKey } from '../content/authApi';
 import { ApiRequestError } from '../content/api';
-import type { FavoriteType, Member, SigilKey } from '../content/types';
+import { subscribeContentChanges } from '../content/changes';
+import type { FavoriteRef, FavoriteType, Member, SigilKey } from '../content/types';
+import { AuthContext, type AuthContextValue } from './useAuth';
 
-export interface RegisterPayload {
-  email: string;
-  password: string;
-  nickname?: string;
-  avatar?: SigilKey;
-}
-
-interface AuthContextValue {
-  /** 当前登录的会员；未登录为 null */
-  member: Member | null;
-  /** loading：首次向 /auth/me 问「我是谁」还没回来 */
-  status: 'loading' | 'ready';
-  /** 账号服务本身不可用（没接后端 / 演示构建），页面据此说人话 */
-  unavailable: boolean;
-  /** 已收藏的键集合，元素形如 `essay:xxx` */
-  favorites: ReadonlySet<string>;
-  login: (email: string, password: string) => Promise<Member>;
-  register: (payload: RegisterPayload) => Promise<Member>;
-  logout: () => Promise<void>;
-  updateProfile: (patch: { nickname?: string; avatar?: SigilKey | null }) => Promise<Member>;
-  isFavorite: (type: FavoriteType, id: string) => boolean;
-  /** 返回切换后的状态；未登录时抛 401 */
-  toggleFavorite: (type: FavoriteType, id: string) => Promise<boolean>;
-  refreshFavorites: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+export type RegisterPayload = memberApi.RegisterInput;
 
 /**
  * 会员会话的唯一真相。
@@ -45,15 +21,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [unavailable, setUnavailable] = useState(false);
   const [favorites, setFavorites] = useState<ReadonlySet<string>>(() => new Set());
 
+  const [favoriteSummaries, setFavoriteSummaries] = useState<ReadonlyMap<string, FavoriteRef['summary']>>(() => new Map());
+  const [favoriteStatus, setFavoriteStatus] = useState<AuthContextValue['favoriteStatus']>('loading');
+  const favoriteRequest = useRef(0);
   const memberRef = useRef<Member | null>(null);
   const favoritesRef = useRef<ReadonlySet<string>>(favorites);
   memberRef.current = member;
   favoritesRef.current = favorites;
 
   const loadFavorites = useCallback(async () => {
-    const items = await memberApi.listFavorites();
-    setFavorites(new Set(items.map((f) => favoriteKey(f.type, f.id))));
+    const request = ++favoriteRequest.current;
+    setFavoriteStatus('loading');
+    try {
+      const items = await memberApi.listFavorites();
+      if (request !== favoriteRequest.current) return;
+      const summaries = new Map(items.map((f) => [favoriteKey(f.type, f.id), f.summary]));
+      setFavoriteSummaries(summaries);
+      setFavorites(new Set(summaries.keys()));
+      setFavoriteStatus('ready');
+    } catch {
+      if (request === favoriteRequest.current) setFavoriteStatus('error');
+    }
   }, []);
+
+  useEffect(() => subscribeContentChanges(() => {
+    if (memberRef.current) void loadFavorites();
+  }), [loadFavorites]);
 
   useEffect(() => {
     let alive = true;
@@ -63,11 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!alive) return;
         setMember(me ?? null);
         setStatus('ready');
-        if (me) {
-          void loadFavorites().catch(() => {
-            /* 收藏列表拉不到不该挡住页面 */
-          });
-        }
+        if (me) void loadFavorites();
       })
       .catch((err: unknown) => {
         if (!alive) return;
@@ -93,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       const me = applyMember(await memberApi.loginMember({ email, password }));
-      await loadFavorites().catch(() => setFavorites(new Set()));
+      await loadFavorites();
       return me;
     },
     [applyMember, loadFavorites],
@@ -102,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     async (payload: RegisterPayload) => {
       const me = applyMember(await memberApi.registerMember(payload));
-      await loadFavorites().catch(() => setFavorites(new Set()));
+      await loadFavorites();
       return me;
     },
     [applyMember, loadFavorites],
@@ -112,8 +101,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await memberApi.logoutMember();
     } finally {
+      ++favoriteRequest.current;
       setMember(null);
       setFavorites(new Set());
+      setFavoriteSummaries(new Map());
+      setFavoriteStatus('loading');
     }
   }, []);
 
@@ -129,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const toggleFavorite = useCallback(async (type: FavoriteType, id: string) => {
     if (!memberRef.current) throw new ApiRequestError('请先登录再收藏', 401, 'UNAUTHORIZED');
+    const ownerId = memberRef.current.id;
     const key = favoriteKey(type, id);
     const wasFavorite = favoritesRef.current.has(key);
     const flip = (on: boolean) =>
@@ -146,10 +139,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       else await memberApi.addFavorite(type, id);
       return !wasFavorite;
     } catch (err) {
-      flip(wasFavorite);
+      if (memberRef.current?.id === ownerId) flip(wasFavorite);
       throw err;
+    } finally {
+      if (memberRef.current?.id === ownerId) void loadFavorites();
     }
-  }, []);
+  }, [loadFavorites]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -157,6 +152,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       unavailable,
       favorites,
+      favoriteSummaries,
+      favoriteStatus,
       login,
       register,
       logout,
@@ -165,14 +162,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toggleFavorite,
       refreshFavorites: loadFavorites,
     }),
-    [member, status, unavailable, favorites, login, register, logout, updateProfile, isFavorite, toggleFavorite, loadFavorites],
+    [member, status, unavailable, favorites, favoriteSummaries, favoriteStatus, login, register, logout, updateProfile, isFavorite, toggleFavorite, loadFavorites],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth 必须在 <AuthProvider> 内部使用');
-  return ctx;
 }

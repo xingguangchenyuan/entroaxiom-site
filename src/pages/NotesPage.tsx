@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { copy } from '../config/site';
 import { worldByKey } from '../config/worlds';
 import { listNotes, peekNotes } from '../content/loader';
+import type { Note } from '../content/types';
 import { useAsync } from '../hooks/useAsync';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useListQuery, type SortKey } from '../hooks/useListQuery';
@@ -16,6 +17,8 @@ import { EmptyState } from '../components/state/EmptyState';
 import { ErrorState } from '../components/state/ErrorState';
 import { NoResults } from '../components/state/NoResults';
 
+const EMPTY_NOTES: Note[] = [];
+
 /**
  * 学习笔记：冰卫星的“观测卡片墙”。
  * 每张卡片左上角是分类的“晶格”编号，右下角是标签；悬停时卡片泛起冰蓝的冷光。
@@ -27,7 +30,7 @@ export function NotesPage() {
   const state = useAsync(() => listNotes(), [], peekNotes);
   const { query, category, sort, setQuery, setCategory, setSort, clear } = useListQuery();
 
-  const all = state.status === 'ready' ? state.data : [];
+  const all = state.status === 'ready' ? state.data : EMPTY_NOTES;
   const { categories, counts } = useMemo(() => categoryCounts(all), [all]);
   const shown = useMemo(() => filterItems(all, query, category, sort), [all, query, category, sort]);
   const catIndex = useMemo(() => Object.fromEntries(categories.map((c, i) => [c, i])), [categories]);

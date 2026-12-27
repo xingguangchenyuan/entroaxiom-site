@@ -30,7 +30,7 @@ export interface Star {
  *  - 半径：时间。越新越靠近中心的“视界”，越久远越往外飘；
  *  - 星等：标签越多越亮。
  */
-export function layoutStars(entries: Entry[]): Star[] {
+function layoutStars(entries: Entry[]): Star[] {
   const dated = entries.map((e) => (e.date ? Date.parse(e.date) : NaN)).filter((t) => !Number.isNaN(t));
   const min = dated.length ? Math.min(...dated) : 0;
   const max = dated.length ? Math.max(...dated) : 1;

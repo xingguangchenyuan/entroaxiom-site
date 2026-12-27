@@ -1,7 +1,7 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import type { Corpus } from '../../content/corpus';
-import { byRecent } from '../../content/corpus';
+import type { HomeData } from '../../content/contract.generated';
+import { contentLink } from '../../content/corpus';
 import type { GuestMessage } from '../../content/types';
 import { axioms } from '../../config/axioms';
 import { worldByKey } from '../../config/worlds';
@@ -14,7 +14,7 @@ import { Stars } from '../shelf/Stars';
 import { ErrorState } from '../state/ErrorState';
 
 /* ---------------- 今日神谕：每天抽一张公理牌 ---------------- */
-export function dayIndex(n: number, salt = 0, date = new Date()): number {
+function dayIndex(n: number, salt = 0, date = new Date()): number {
   const seed = date.getFullYear() * 372 + date.getMonth() * 31 + date.getDate() + salt * 7;
   return ((seed * 2654435761) >>> 0) % n;
 }
@@ -79,18 +79,24 @@ function SkeletonRows({ n }: { n: number }) {
   );
 }
 
+interface StripProps {
+  home: HomeData | null;
+  onRetry: () => void;
+}
+
 /* ---------------- 随笔：余烬 ---------------- */
-export function EssayStrip({ corpus }: { corpus: Corpus | null }) {
-  const items = useMemo(() => (corpus ? corpus.entries.filter((e) => e.kind === 'essays').sort(byRecent).slice(0, 3) : []), [corpus]);
+export function EssayStrip({ home, onRetry }: StripProps) {
+  const items = home?.latest.essays ?? [];
   const w = worldByKey.essays;
   return (
     <section className="home-sec" data-hue={w.hue}>
       <SecHead latin={`${w.latin} · ${w.body}`} title="最近的余烬" to={w.path} lead={w.motto} />
+      {home?.failed.includes('essays') && <ErrorState onRetry={onRetry} />}
       <div className="essay-strip">
-        {!corpus && <SkeletonRows n={3} />}
+        {!home && <SkeletonRows n={3} />}
         {items.map((e, i) => (
-          <Link key={e.id} to={e.to} className={`essay-card glass glass--interactive lit${i === 0 ? ' essay-card--lead' : ''}`}>
-            <span className="essay-card__date readout">{formatDate(undefined, e.date)}</span>
+          <Link key={e.id} to={contentLink(e.kind, e.id)} className={`essay-card glass glass--interactive lit${i === 0 ? ' essay-card--lead' : ''}`}>
+            <span className="essay-card__date readout">{formatDate(undefined, e.date ?? undefined)}</span>
             <h3 className="essay-card__title display">{e.title}</h3>
             <p className="essay-card__sum">{e.summary}</p>
             <span className="tag">{e.category ?? '随笔'}</span>
@@ -102,17 +108,18 @@ export function EssayStrip({ corpus }: { corpus: Corpus | null }) {
 }
 
 /* ---------------- 笔记：冰卫星 ---------------- */
-export function NoteLedger({ corpus }: { corpus: Corpus | null }) {
-  const items = useMemo(() => (corpus ? corpus.entries.filter((e) => e.kind === 'notes').sort(byRecent).slice(0, 6) : []), [corpus]);
+export function NoteLedger({ home, onRetry }: StripProps) {
+  const items = home?.latest.notes ?? [];
   const w = worldByKey.notes;
   return (
     <section className="home-sec" data-hue={w.hue}>
       <SecHead latin={`${w.latin} · ${w.body}`} title="冷光下的笔记" to={w.path} lead={w.motto} />
+      {home?.failed.includes('notes') && <ErrorState onRetry={onRetry} />}
       <ol className="note-ledger" role="list">
-        {!corpus && <SkeletonRows n={4} />}
+        {!home && <SkeletonRows n={4} />}
         {items.map((e, i) => (
           <li key={e.id}>
-            <Link to={e.to} className="note-ledger__row">
+            <Link to={contentLink(e.kind, e.id)} className="note-ledger__row">
               <span className="note-ledger__n mono">{String(i + 1).padStart(2, '0')}</span>
               <span className="note-ledger__title">{e.title}</span>
               <span className="note-ledger__cat">{e.category}</span>
@@ -126,16 +133,17 @@ export function NoteLedger({ corpus }: { corpus: Corpus | null }) {
 }
 
 /* ---------------- 书影音：气态巨星 ---------------- */
-export function ShelfStrip({ corpus }: { corpus: Corpus | null }) {
-  const items = useMemo(() => (corpus ? corpus.entries.filter((e) => e.kind === 'shelf').sort(byRecent).slice(0, 6) : []), [corpus]);
+export function ShelfStrip({ home, onRetry }: StripProps) {
+  const items = home?.latest.shelf ?? [];
   const w = worldByKey.shelf;
   return (
     <section className="home-sec" data-hue={w.hue}>
       <SecHead latin={`${w.latin} · ${w.body}`} title="借来的星光" to={w.path} lead={w.motto} />
+      {home?.failed.includes('shelf') && <ErrorState onRetry={onRetry} />}
       <div className="shelf-strip">
-        {!corpus && <SkeletonRows n={3} />}
+        {!home && <SkeletonRows n={3} />}
         {items.map((e, i) => (
-          <Link key={e.id} to={e.to} className="shelf-chip" data-kind={e.shelfKind} style={{ ['--i' as string]: i } as CSSProperties}>
+          <Link key={e.id} to={contentLink(e.kind, e.id)} className="shelf-chip" data-kind={e.shelfKind} style={{ ['--i' as string]: i } as CSSProperties}>
             <span className="shelf-chip__kind latin">{e.category}</span>
             <span className="shelf-chip__title display">{e.title}</span>
             <span className="shelf-chip__by">{e.summary}</span>
@@ -187,17 +195,19 @@ function Meter({ label, value, active, hue, format, unknown }: { label: string; 
   );
 }
 
-export function Scale({ corpus, guests }: { corpus: Corpus | null; guests?: number }) {
+export function Scale({ home, guests }: { home: HomeData | null; guests?: number }) {
   const [ref, seen] = useInView<HTMLDivElement>(0.3);
-  const active = seen && !!corpus;
+  const stats = home?.stats;
+  const active = seen && !!home;
+  const missingTags = !home || home.failed.some((kind) => kind !== 'files');
   return (
     <section className="scale" ref={ref} aria-label="星系规模">
-      <Meter label="篇随笔" value={corpus?.counts.essays ?? 0} active={active} hue="ember" />
-      <Meter label="条笔记" value={corpus?.counts.notes ?? 0} active={active} hue="glacier" />
-      <Meter label="份书影音" value={corpus?.counts.shelf ?? 0} active={active} hue="nebula" />
-      <Meter label="档案" value={corpus?.totalBytes ?? 0} active={active} hue="sol" format={(n) => formatBytes(n)} />
-      <Meter label="颗彗星" value={guests ?? 0} active={active} hue="aurora" unknown={guests === undefined} />
-      <Meter label="个标签" value={corpus?.tags.length ?? 0} active={active} hue="rose" />
+      <Meter label="篇随笔" value={stats?.essays?.count ?? 0} active={active} hue="ember" unknown={!stats?.essays} />
+      <Meter label="条笔记" value={stats?.notes?.count ?? 0} active={active} hue="glacier" unknown={!stats?.notes} />
+      <Meter label="份书影音" value={stats?.shelf?.count ?? 0} active={active} hue="nebula" unknown={!stats?.shelf} />
+      <Meter label="档案" value={home?.totalBytes ?? 0} active={active} hue="sol" format={(n) => formatBytes(n)} unknown={!stats?.files} />
+      <Meter label="颗彗星" value={guests ?? 0} active={seen} hue="aurora" unknown={guests === undefined} />
+      <Meter label="个标签" value={home?.tagCount ?? 0} active={active} hue="rose" unknown={missingTags} />
     </section>
   );
 }

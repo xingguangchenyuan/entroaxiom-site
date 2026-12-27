@@ -12,6 +12,10 @@ export interface NavItem {
   color?: string;
 }
 
+export function isNavActive(pathname: string, { to, end }: Pick<NavItem, 'to' | 'end'>): boolean {
+  return pathname === to || (!end && pathname.startsWith(`${to}/`));
+}
+
 export const navItems: NavItem[] = [
   { to: '/', label: '星仪', latin: 'Orrery', end: true },
   { to: '/essays', label: '随笔', latin: 'Essays', color: '#ef8456' },

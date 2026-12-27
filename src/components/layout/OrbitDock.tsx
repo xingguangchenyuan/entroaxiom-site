@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { isNavActive } from '../../config/site';
 import { IconMenu } from '../ui/Icons';
 
 /**
@@ -21,13 +22,12 @@ export const OPEN_MENU_EVENT = 'entroaxiom:open-menu';
 
 export function OrbitDock() {
   const { pathname } = useLocation();
-  const isActive = (to: string, end?: boolean) => (end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`));
 
   return (
     <nav className="dock" aria-label="快捷导航">
       <ul className="dock__list" role="list">
         {DOCK.map((item) => {
-          const active = isActive(item.to, item.end);
+          const active = isNavActive(pathname, item);
           return (
             <li key={item.to} className="dock__cell">
               <Link

@@ -3,6 +3,9 @@
  * 字段命名与旧版保持一致（id / title / summary / category / tags / date / updated）。
  */
 
+import type { FileKind, ShelfKind } from './contract.generated';
+export type { ContentType, FavoriteRef, FavoriteSummary, FavoriteType, FileKind, ShelfKind } from './contract.generated';
+
 export type Visibility = 'public' | 'private';
 export type Status = 'draft' | 'published';
 
@@ -33,8 +36,6 @@ export interface Note extends Frontmatter {
   body: string;
 }
 
-export type FileKind = 'image' | 'pdf' | 'archive' | 'doc' | 'other';
-
 export interface FileItem {
   id: string;
   name: string;
@@ -47,7 +48,6 @@ export interface FileItem {
 }
 
 /** 书影音 */
-export type ShelfKind = 'book' | 'film' | 'music';
 /** done 读完/看完/听完；doing 进行中；want 想要 */
 export type ShelfStatus = 'done' | 'doing' | 'want';
 
@@ -116,9 +116,6 @@ export interface GuestReceipt {
   createdAt: string;
 }
 
-/** 进入全站索引（搜索、星图、漂流）的内容类型 */
-export type ContentType = 'essays' | 'notes' | 'files' | 'shelf';
-
 /* ---------------- 会员（站点账号） ---------------- */
 
 /**
@@ -132,15 +129,6 @@ export interface Member {
   /** 星符（复用留言区的七个古典行星符号）；null 表示没选 */
   avatar: SigilKey | null;
   /** ISO 时间 */
-  createdAt: string;
-}
-
-/** 可收藏的四种内容（单数形式，与后端契约一致） */
-export type FavoriteType = 'essay' | 'note' | 'shelf' | 'file';
-
-export interface FavoriteRef {
-  type: FavoriteType;
-  id: string;
   createdAt: string;
 }
 

@@ -1,7 +1,8 @@
 import { useMemo, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { listShelf, peekShelf } from '../content/loader';
-import type { ShelfKind, ShelfStatus } from '../content/types';
+import type { ShelfItem, ShelfKind, ShelfStatus } from '../content/types';
+import { SHELF_KIND, SHELF_STATUS } from '../config/shelf';
 import { copy } from '../config/site';
 import { worldByKey } from '../config/worlds';
 import { useAsync } from '../hooks/useAsync';
@@ -9,7 +10,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ModuleHeader } from '../components/list/ModuleHeader';
 import { DemoBadge } from '../components/list/DemoBadge';
 import { Stars } from '../components/shelf/Stars';
-import { Cover, KindIcon, SHELF_KIND, SHELF_STATUS, ShelfDrawer } from '../components/shelf/ShelfDrawer';
+import { Cover, KindIcon, ShelfDrawer } from '../components/shelf/ShelfDrawer';
 import { Segmented } from '../components/ui/Segmented';
 import { EmptyState } from '../components/state/EmptyState';
 import { ErrorState } from '../components/state/ErrorState';
@@ -17,6 +18,7 @@ import { NoResults } from '../components/state/NoResults';
 
 type KindFilter = 'all' | ShelfKind;
 type StatusFilter = 'all' | ShelfStatus;
+const EMPTY_SHELF: ShelfItem[] = [];
 
 /**
  * 书影音：气态巨星的光环。
@@ -39,7 +41,7 @@ export function ShelfPage() {
     setParams(next, { replace: k !== 'item' });
   };
 
-  const all = state.status === 'ready' ? state.data : [];
+  const all = state.status === 'ready' ? state.data : EMPTY_SHELF;
   const shown = useMemo(
     () =>
       all

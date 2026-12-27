@@ -6,11 +6,11 @@
  * 契约见 docs/API.md「会员」一节。
  */
 
-import { apiRequest } from './api';
-import type { FavoriteRef, FavoriteType, Member, SigilKey } from './types';
+import { apiRequest, SIGILS } from './api';
+import { PUBLIC_API, type FavoriteRef, type FavoriteType } from './contract.generated';
+import type { Member, SigilKey } from './types';
 
 const BASE = '/api/public';
-const SIGILS: readonly SigilKey[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
 
 export interface WireMember {
   id: string;
@@ -66,24 +66,28 @@ export async function updateMemberProfile(patch: { nickname?: string; avatar?: S
 }
 
 export async function listFavorites(): Promise<FavoriteRef[]> {
-  const data = await apiRequest<{ items: FavoriteRef[] }>(`${BASE}/favorites`, { allow401: true });
+  const data = await apiRequest<{ items: FavoriteRef[] }>(PUBLIC_API.memberFavorites, { allow401: true });
   return data?.items ?? [];
 }
 
+function favoritePath(type: FavoriteType, id: string): string {
+  return `${PUBLIC_API.memberFavorites}/${type}/${encodeURIComponent(id)}`;
+}
+
 export async function addFavorite(type: FavoriteType, id: string): Promise<void> {
-  await apiRequest<{ active: boolean }>(`${BASE}/favorites/${type}/${encodeURIComponent(id)}`, { method: 'PUT' });
+  await apiRequest<{ active: boolean }>(favoritePath(type, id), { method: 'PUT' });
 }
 
 export async function removeFavorite(type: FavoriteType, id: string): Promise<void> {
-  await apiRequest<{ active: boolean }>(`${BASE}/favorites/${type}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await apiRequest<{ active: boolean }>(favoritePath(type, id), { method: 'DELETE' });
 }
 
-/** 一次取多个条目的收藏数：{ [id]: n }，没有收藏的条目不会出现在结果里 */
+/** 一次取最多 60 个条目的收藏数，未被收藏的条目计为 0。 */
 export async function fetchFavoriteCounts(type: FavoriteType, ids: string[]): Promise<Record<string, number>> {
   const list = ids.filter(Boolean).slice(0, 60);
   if (list.length === 0) return {};
   const query = new URLSearchParams({ type, ids: list.join(',') });
-  const data = await apiRequest<{ counts: Record<string, number> }>(`${BASE}/favorites/counts?${query.toString()}`);
+  const data = await apiRequest<{ counts: Record<string, number> }>(`${PUBLIC_API.favoriteCounts}?${query.toString()}`);
   return data?.counts ?? {};
 }
 

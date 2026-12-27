@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { listGuestbook, postGuestbook, ApiRequestError } from '../content/loader';
+import { subscribeContentChanges } from '../content/changes';
 import type { GuestMessage } from '../content/types';
 import { worldByKey } from '../config/worlds';
 import { copy } from '../config/site';
+import { SIGIL_KEYS, SIGIL_META } from '../config/sigils';
 import { formatDateTime } from '../lib/format';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { GUEST_LIMITS, charCount, validateGuest, validationField, type GuestErrors, type GuestForm } from '../lib/guestbook';
 import { ModuleHeader } from '../components/list/ModuleHeader';
 import { DemoBadge } from '../components/list/DemoBadge';
-import { Sigil, SIGIL_KEYS, SIGIL_META } from '../components/guestbook/Sigil';
+import { Sigil } from '../components/guestbook/Sigil';
 import { EmptyState } from '../components/state/EmptyState';
 import { ErrorState } from '../components/state/ErrorState';
 import { Knob } from '../components/ui/Knob';
@@ -73,6 +75,8 @@ export function GuestbookPage() {
   const [total, setTotal] = useState<number | undefined>();
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [more, setMore] = useState(false);
+  const requestId = useRef<symbol>();
+  const visibleLimit = useRef(PAGE);
 
   const [form, setForm] = useState<GuestForm>(() => {
     try {
@@ -88,22 +92,47 @@ export function GuestbookPage() {
   const [honey, setHoney] = useState('');
 
   const load = useCallback(async (offset: number) => {
+    const request = Symbol();
+    requestId.current = request;
+    if (offset > 0) visibleLimit.current = offset + PAGE;
     try {
-      if (offset === 0) setStatus('loading');
-      else setMore(true);
-      const page = await listGuestbook(offset, PAGE);
-      setItems((prev) => (offset === 0 ? page.items : [...prev, ...page.items.filter((m) => !prev.some((p) => p.id === m.id))]));
-      setTotal(page.total);
+      setMore(true);
+      if (offset === 0) setStatus((prev) => (prev === 'ready' ? prev : 'loading'));
+      // 刷新已展开的范围。后端每次最多返回 50 条，必要时继续分页。
+      const incoming: GuestMessage[] = [];
+      let total = visibleLimit.current;
+      let cursor = offset;
+      while (cursor < Math.min(total, visibleLimit.current)) {
+        const page = await listGuestbook(cursor, visibleLimit.current - cursor);
+        if (request !== requestId.current) return;
+        total = page.total;
+        if (!page.items.length) break;
+        incoming.push(...page.items);
+        cursor += page.items.length;
+      }
+      setItems((prev) => {
+        // 本机待审留言保留到同 ID 的公开记录出现，审核通过后只显示一份。
+        const keep = offset === 0 ? prev.filter((m) => m.pending) : prev;
+        const byId = new Map(keep.map((m) => [m.id, m]));
+        for (const message of incoming) byId.set(message.id, message);
+        return [...byId.values()];
+      });
+      setTotal(total);
       setStatus('ready');
     } catch {
-      if (offset === 0) setStatus('error');
+      if (request === requestId.current && offset === 0) setStatus('error');
     } finally {
-      setMore(false);
+      if (request === requestId.current) setMore(false);
     }
   }, []);
 
   useEffect(() => {
     void load(0);
+    const unsubscribe = subscribeContentChanges(() => void load(0));
+    return () => {
+      requestId.current = undefined;
+      unsubscribe();
+    };
   }, [load]);
 
   useEffect(() => {
@@ -142,8 +171,11 @@ export function GuestbookPage() {
         createdAt: receipt.createdAt,
         pending: receipt.status === 'pending',
       };
-      setItems((prev) => [mine, ...prev]);
-      if (receipt.status === 'approved') setTotal((t) => (t ?? 0) + 1);
+      setItems((prev) => [mine, ...prev.filter((message) => message.id !== mine.id)]);
+      if (receipt.status === 'approved') {
+        visibleLimit.current++;
+        void load(0);
+      }
       setForm((f) => ({ ...EMPTY, name: f.name, site: f.site, email: f.email, sigil: f.sigil }));
       setNotice({ tone: 'ok', text: receipt.status === 'pending' ? '已投递。它正在穿越审核星云，通过后所有人都能看见。' : '已投递，彗星已经升空。' });
     } catch (err) {

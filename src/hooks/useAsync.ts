@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { getContentVersion, subscribeContentChanges } from '../content/changes';
 
 export type AsyncState<T> = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; data: T };
 
@@ -16,12 +17,18 @@ export function useAsync<T>(
     const hit = peek?.();
     return hit !== undefined ? { status: 'ready', data: hit } : { status: 'loading' };
   });
+  const version = useSyncExternalStore(subscribeContentChanges, getContentVersion);
+  const previousDeps = useRef(deps);
   const [nonce, setNonce] = useState(0);
   useEffect(() => {
     let alive = true;
+    const sameResource = previousDeps.current.length === deps.length &&
+      deps.every((value, index) => Object.is(value, previousDeps.current[index]));
+    previousDeps.current = deps;
     const hit = peek?.();
     if (hit !== undefined) setState((prev) => (prev.status === 'ready' && prev.data === hit ? prev : { status: 'ready', data: hit }));
-    else setState({ status: 'loading' });
+    // 后台刷新时保留当前正文和滚动位置。切换资源时仍使用新页面的骨架。
+    else setState((prev) => (sameResource && prev.status === 'ready' ? prev : { status: 'loading' }));
     fn()
       .then((data) => alive && setState((prev) => (prev.status === 'ready' && prev.data === data ? prev : { status: 'ready', data })))
       .catch((error: unknown) => alive && setState({ status: 'error', error }));
@@ -30,7 +37,7 @@ export function useAsync<T>(
     };
     // fn / peek 每次渲染都是新函数，只按 deps 触发
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, nonce]);
+  }, [...deps, nonce, version]);
   const retry = useCallback(() => setNonce((n) => n + 1), []);
   return { ...state, retry };
 }

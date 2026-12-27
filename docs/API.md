@@ -18,8 +18,20 @@
     （前端抛 `ApiRequestError{status:404, code:'ENDPOINT_NOT_FOUND'}`）。
 - 只返回 `visibility=public` 且 `status=published` 的内容。401/403/422/429/5xx/超时/网络错误分别有独立文案，不降级成"空内容"。
 - 日期 `YYYY-MM-DD`；时间戳 ISO 8601（带时区）。可空字段返回 `null`。
-- 列表接口一次性返回全部公开条目（不含 `body`），前端自行搜索/筛选/排序。
+- 随笔、笔记、文件和书影音列表默认返回全部公开条目的数组。传入 `page`（从 1 开始）或 `offset`（从 0 开始）及 `limit` 时，响应头 `X-Total-Count` 给出总数。分页默认每页 24 条，最多 100 条，`offset` 优先。
 - 超时 15 秒；429 显示「提交太频繁了」。
+
+## 首页、内容索引和版本
+
+| 方法 | 路径 | data |
+|---|---|---|
+| GET | `/api/public/home` | `HomeData` 含各栏目统计、最近 3 篇随笔、6 篇笔记、6 条书影音、档案总字节数及标签数 |
+| GET | `/api/public/content-index` | `ContentIndex` 含搜索、星图和随机漂流共用的摘要列表 |
+| GET | `/api/public/content-version` | `{ version: string }`，页面可见时每 30 秒检查一次，返回页面时立即检查 |
+
+首页和索引的 `failed` 数组给出读取失败的栏目，前台继续展示其他栏目。首页另行请求最近 8 条留言。公开内容版本发生变化时，页面清空请求和索引缓存并通知其他同源标签页。缓存有效期为 60 秒。
+
+共享类型与接口路径见 [contract.generated.ts](../src/content/contract.generated.ts)。在后端仓库运行 `npm run contracts:sync` 同步前后台副本，用 `npm run contracts:check` 检查一致性。
 
 ## 随笔 essays
 
@@ -32,7 +44,7 @@
 interface Essay {
   id: string;              // slug，≤80
   title: string;           // ≤200
-  summary: string;         // ≤500
+  summary: string | null;  // ≤500
   category: string | null;
   tags: string[] | null;
   date: string | null;     // 写作日期
@@ -43,7 +55,7 @@ interface Essay {
 }
 ```
 
-后端可直接复用旧版 `ContentMixin` + `build_content_router`，新增 `essays` 表并加 `mood`、`place` 两列。
+随笔、笔记和书影音均读取已发布快照。编辑工作稿后，再次发布时前台才展示新的内容与封面。
 
 ## 学习笔记 notes
 
@@ -103,6 +115,7 @@ interface ShelfItem {
   quote: string | null;                  // 摘句
   review: string | null;                 // 短评，纯文本，空行分段
   cover: string | null;                  // 封面 URL；为空时前端生成星云封面
+  coverUrl?: string | null;              // 优先读取的公开封面 URL
   link: string | null;                   // 外链（豆瓣等）
 }
 ```
@@ -111,7 +124,7 @@ interface ShelfItem {
 
 ### 列表
 
-`GET /api/public/guestbook?offset=0&limit=12` → 仅已审核留言，按时间倒序：
+`GET /api/public/guestbook?offset=0&limit=12` 按时间倒序返回已审核留言，每次最多 50 条。
 
 ```ts
 {
@@ -151,7 +164,7 @@ interface ShelfItem {
 - 频率限制 429：`error.code = "RATE_LIMITED"`。
 - 前端有隐藏蜜罐字段，机器人填写时直接不提交；后端仍应自行限流。
 
-审核/回复/删除放在你的独立后台：建议表 `guestbook(id, name, email, site, body, sigil, status pending|approved|hidden, reply, reply_at, ip_hash, created_at)`。
+后台审核、回复或删除公开留言会更新内容版本。留言页刷新已展开的范围，同时保留本机待审内容和正在填写的表单。
 
 ## 会员 member
 
@@ -165,7 +178,7 @@ interface ShelfItem {
 | POST | `/api/public/auth/logout` | —— | `{ ok: true }`（未登录、重复登出也 200） |
 | GET | `/api/public/auth/me` | —— | `{ member }`；匿名 401 `UNAUTHORIZED` |
 | PATCH | `/api/public/auth/me` | `{ nickname?, avatar? }` | `{ member }` |
-| GET | `/api/public/favorites` | —— | `{ items: [{ type, id, createdAt }] }`，新的在前 |
+| GET | `/api/public/favorites` | —— | `{ items: [{ type, id, createdAt, summary }] }`，新的在前 |
 | PUT / DELETE | `/api/public/favorites/{type}/{id}` | —— | `{ active: true / false }`，收藏与取消都幂等 |
 | GET | `/api/public/favorites/counts?type=essay&ids=a,b` | —— | `{ counts: { <id>: <n> } }`；**匿名可读**，`type` 必填、`ids` 最多 60 个 |
 
@@ -184,6 +197,7 @@ interface Member {
 - `avatar` 与留言区共用七个印记 key；前端按 key 渲染 SVG，不接受任意图片地址。
 - 所有写请求（POST / PUT / PATCH / DELETE）必须同源（`Origin` 或 `Referer`）**且**带 `X-Requested-With: entroaxiom`，否则 403 `FORBIDDEN`。
 - 收藏类型只有 `essay / note / shelf / file`；目标必须**当前公开**，否则 404 `NOT_FOUND`（不区分「不存在」与「私密」，避免泄露）。
+- 收藏摘要 `summary` 为 `{ title: string, date: string | null }`。明确返回 `null` 时显示「这条内容已不在公开范围」。旧版接口省略该字段时显示资源 ID。请求失败时显示重试入口。
 - 错误码：`EMAIL_TAKEN`(409)、`INVALID_CREDENTIALS`(401，邮箱不存在与口令错误同一句话)、`UNAUTHORIZED`(401)、`VALIDATION_ERROR`(422，`details: [{ loc, msg }]`)、`RATE_LIMITED`(429，`details.retryAfter` 为秒数)。
 
 ## 演示模式

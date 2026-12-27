@@ -9,6 +9,9 @@ import { OrbitDock } from './components/layout/OrbitDock';
 import { Footer } from './components/layout/Footer';
 import { PaletteProvider } from './components/layout/CommandPalette';
 import { AuthProvider } from './auth/AuthContext';
+import { watchContentChanges } from './content/changes';
+import { getContentVersion } from './content/api';
+import { isDemo } from './content/loader';
 import { ErrorBoundary } from './components/state/ErrorBoundary';
 import { useScrollRestore } from './hooks/useScrollRestore';
 import { useRouteFocus } from './hooks/useRouteFocus';
@@ -80,6 +83,7 @@ function Shell() {
   useRouteFocus(!stageHidden);
 
   useEffect(() => installPointerLight(), []);
+  useEffect(() => watchContentChanges(isDemo ? undefined : getContentVersion), []);
 
   // 悬停或键盘聚焦站内链接时预取目标分块：真正点下去时通常已经就绪
   useEffect(() => {

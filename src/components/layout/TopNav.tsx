@@ -1,20 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { navItems, SITE_NAME, copy } from '../../config/site';
+import { isNavActive, navItems, SITE_NAME, copy } from '../../config/site';
 import { useDrift } from '../../hooks/useDrift';
+import { usePalette } from '../../hooks/usePalette';
 import { AxiomMark } from './AxiomMark';
 import { MobileMenu } from './MobileMenu';
 import { OPEN_MENU_EVENT } from './OrbitDock';
-import { usePalette } from './CommandPalette';
 import { AccountButton } from '../auth/AccountButton';
 import { IconDrift, IconMenu, IconClose, IconSearch } from '../ui/Icons';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-
-export function isActive(pathname: string, to: string, end?: boolean): boolean {
-  if (end) return pathname === to;
-  return pathname === to || pathname.startsWith(`${to}/`);
-}
 
 /**
  * 顶栏：一条细长的“观测台”。
@@ -91,7 +86,7 @@ export function TopNav() {
               className="nav__link"
               data-color={item.color}
               style={{ ['--c' as string]: item.color ?? 'var(--sol)' } as CSSProperties}
-              aria-current={isActive(pathname, item.to, item.end) ? 'page' : undefined}
+              aria-current={isNavActive(pathname, item) ? 'page' : undefined}
             >
               <span className="nav__star" aria-hidden="true" />
               {item.label}

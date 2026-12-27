@@ -162,7 +162,13 @@ export function AtlasPage() {
 
       {c.status === 'loading' && <div className="skeleton"><div className="skeleton__row" /><div className="skeleton__row" /></div>}
       {c.status === 'error' && <ErrorState onRetry={c.retry} />}
-      {c.status === 'ready' && c.corpus.entries.length === 0 && <EmptyState message="星图还是空的。" />}
+      {c.status === 'ready' && c.corpus.failed.length > 0 && (
+        <p role="status" className="readout">
+          {c.corpus.failed.map((kind) => worldByKey[kind].module).join('、')}暂时无法读取。
+          <button type="button" className="text-action" onClick={c.retry}>重新加载</button>
+        </p>
+      )}
+      {c.status === 'ready' && !c.corpus.failed.length && !c.corpus.entries.length && <EmptyState message="星图还是空的。" />}
       {c.status === 'ready' && c.corpus.entries.length > 0 && (
         <>
           {view === 'chart' && <ChartView corpus={c.corpus} />}

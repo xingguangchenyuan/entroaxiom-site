@@ -7,6 +7,7 @@
  */
 
 import { parseFrontmatter } from './frontmatter';
+import type { ContentIndex, ContentType, HomeData, IndexEntry } from './contract.generated';
 import type { Essay, FileItem, Frontmatter, GuestDraft, GuestMessage, GuestPage, GuestReceipt, Note, ShelfItem } from './types';
 import { demoFiles } from './demo/files';
 import { demoShelf } from './demo/shelf';
@@ -84,6 +85,46 @@ export const listFiles = (): Promise<FileItem[]> => later(demoFiles);
 export const getFile = (id: string): Promise<FileItem | undefined> => later(filesById.get(id));
 export const listShelf = (): Promise<ShelfItem[]> => later(demoShelf);
 export const getShelfItem = (id: string): Promise<ShelfItem | undefined> => later(shelfById.get(id));
+
+const shelfLabels = { book: '书', film: '影', music: '音' };
+
+function articleEntry(kind: 'essays' | 'notes', item: Frontmatter): IndexEntry {
+  return {
+    kind, id: item.id, title: item.title, summary: item.summary, category: item.category,
+    tags: item.tags ?? [], date: item.updated ?? item.date ?? null,
+  };
+}
+
+export function getContentIndex(): Promise<ContentIndex> {
+  const entries: IndexEntry[] = [
+    ...essays.map((e) => articleEntry('essays', e)),
+    ...notes.map((n) => articleEntry('notes', n)),
+    ...demoFiles.map<IndexEntry>((f) => ({
+      kind: 'files', id: f.id, title: f.name, summary: f.description ?? '', tags: [], date: f.updatedAt ?? null,
+      ext: f.ext, size: f.size, fileKind: f.kind,
+    })),
+    ...demoShelf.map<IndexEntry>((s) => ({
+      kind: 'shelf', id: s.id, title: s.title, summary: s.quote ?? s.creator, category: shelfLabels[s.kind],
+      tags: s.tags ?? [], date: s.date ?? null, shelfKind: s.kind, rating: s.rating,
+    })),
+  ];
+  return later({ entries, failed: [] });
+}
+
+export async function getHome(): Promise<HomeData> {
+  const { entries } = await getContentIndex();
+  const stats: HomeData['stats'] = {};
+  const latest: HomeData['latest'] = {};
+  const kinds: ContentType[] = ['essays', 'notes', 'files', 'shelf'];
+  for (const kind of kinds) {
+    const items = entries.filter((e) => e.kind === kind).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+    stats[kind] = { count: items.length, latest: items[0]?.date?.slice(0, 10) ?? null };
+    if (kind !== 'files') latest[kind] = items.slice(0, kind === 'essays' ? 3 : 6);
+  }
+  const totalBytes = demoFiles.reduce((sum, f) => sum + f.size, 0);
+  const tagCount = new Set(entries.flatMap((entry) => entry.tags)).size;
+  return { stats, latest, failed: [], totalBytes, tagCount };
+}
 
 /* ---- 留言（本机） ---- */
 

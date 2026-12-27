@@ -1,12 +1,13 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth } from '../auth/useAuth';
 import type { SigilKey } from '../content/types';
 import { ApiRequestError } from '../content/api';
 import { authErrorField, passwordHint, validateRegister, type AuthErrors, type AuthField } from '../lib/memberForm';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { AuthShell } from '../components/auth/AuthShell';
-import { Sigil, SIGIL_KEYS, SIGIL_META } from '../components/guestbook/Sigil';
+import { SIGIL_KEYS, SIGIL_META } from '../config/sigils';
+import { Sigil } from '../components/guestbook/Sigil';
 import { Knob } from '../components/ui/Knob';
 import { IconEye, IconEyeOff, IconSpark } from '../components/ui/Icons';
 
