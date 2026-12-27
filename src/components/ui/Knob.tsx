@@ -12,6 +12,7 @@ interface KnobProps {
   type?: 'button' | 'submit';
   /** 提供 to 时渲染为站内链接 */
   to?: string;
+  state?: unknown;
   onClick?: (e: MouseEvent<HTMLElement>) => void;
   className?: string;
   'aria-label'?: string;
@@ -23,7 +24,7 @@ interface KnobProps {
  * 拟物旋钮按钮：底座 + 金属帽。按下时帽子沉入底座；busy 时指示灯呼吸。
  * 视觉细节都在 glass.css（.knob*），这里只负责语义与状态。
  */
-export function Knob({ children, tone = 'gold', size = 'md', block, busy, disabled, type = 'button', to, onClick, className = '', ...aria }: KnobProps) {
+export function Knob({ children, tone = 'gold', size = 'md', block, busy, disabled, type = 'button', to, state, onClick, className = '', ...aria }: KnobProps) {
   const cls = ['knob', tone === 'dark' && 'knob--dark', tone === 'danger' && 'knob--danger', size === 'sm' && 'knob--sm', size === 'lg' && 'knob--lg', block && 'knob--block', busy && 'is-busy', className]
     .filter(Boolean)
     .join(' ');
@@ -35,7 +36,7 @@ export function Knob({ children, tone = 'gold', size = 'md', block, busy, disabl
   );
   if (to && !disabled) {
     return (
-      <Link to={to} className={cls} onClick={onClick} {...aria}>
+      <Link to={to} state={state} className={cls} onClick={onClick} {...aria}>
         {inner}
       </Link>
     );

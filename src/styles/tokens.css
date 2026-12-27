@@ -68,7 +68,7 @@
   --t-xl: clamp(1.4rem, 1.1rem + 1vw, 1.8rem);
   --t-2xl: clamp(1.8rem, 1.3rem + 1.8vw, 2.6rem);
   --t-3xl: clamp(2.3rem, 1.5rem + 3vw, 3.8rem);
-  --t-hero: clamp(2.6rem, 1.4rem + 5vw, 5.8rem);
+  --t-hero: min(4.95vw, 4.125rem);
   /* 每个页面的标题只有这一个尺寸：随笔、星图、公理共用，翻页时标题不会忽然变大变小 */
   --t-page-title: clamp(2.2rem, 4.6vw, 4rem);
 

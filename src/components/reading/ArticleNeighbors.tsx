@@ -3,16 +3,18 @@ import { Link } from 'react-router-dom';
 import { byRecent, type Entry } from '../../content/corpus';
 import { useCorpus } from '../../hooks/useCorpus';
 import { worldByKey } from '../../config/worlds';
+import type { ListOrigin } from '../../lib/listNavigation';
 import { IconArrow, IconBack } from '../ui/Icons';
 
 interface Props {
   kind: 'essays' | 'notes';
   id: string;
   tags?: string[];
+  origin?: ListOrigin;
 }
 
 /** 文末：上一篇 / 下一篇 + “引力相关”（共享标签最多的其他内容，跨模块） */
-export function ArticleNeighbors({ kind, id, tags = [] }: Props) {
+export function ArticleNeighbors({ kind, id, tags = [], origin }: Props) {
   const c = useCorpus();
   const { prev, next, related } = useMemo(() => {
     if (c.status !== 'ready') return { prev: undefined, next: undefined, related: [] as Entry[] };
@@ -38,7 +40,7 @@ export function ArticleNeighbors({ kind, id, tags = [] }: Props) {
           <ul role="list">
             {related.map((e) => (
               <li key={`${e.kind}:${e.id}`} data-hue={worldByKey[e.kind].hue}>
-                <Link to={e.to}>
+                <Link to={e.to} state={e.kind === kind ? origin : undefined}>
                   <span className="led" aria-hidden="true" />
                   <span className="neighbors__title">{e.title}</span>
                   <span className="neighbors__mod">{worldByKey[e.kind].module}</span>
@@ -50,13 +52,13 @@ export function ArticleNeighbors({ kind, id, tags = [] }: Props) {
       )}
       <nav className="neighbors__pn" aria-label="上一篇与下一篇">
         {prev ? (
-          <Link to={prev.to} className="neighbors__link">
+          <Link to={prev.to} state={origin} className="neighbors__link">
             <span className="readout"><IconBack size={13} /> 较新</span>
             <span className="neighbors__title">{prev.title}</span>
           </Link>
         ) : <span />}
         {next ? (
-          <Link to={next.to} className="neighbors__link neighbors__link--next">
+          <Link to={next.to} state={origin} className="neighbors__link neighbors__link--next">
             <span className="readout">较早 <IconArrow size={13} /></span>
             <span className="neighbors__title">{next.title}</span>
           </Link>

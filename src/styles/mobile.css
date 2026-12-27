@@ -12,7 +12,6 @@
 
 @media (max-width: 860px) {
   :root {
-    --nav-h: 60px;
     --gutter: 18px;
     --r-lg: 20px;
   }
@@ -46,11 +45,6 @@
     min-height: 44px;
   }
 
-  /* 顶栏品牌块：桌面只是个 26px 高的横排字标，点到「entroaxiom」三个字母之外就落空 */
-  .nav__brand {
-    min-height: 44px;
-  }
-
   /* 标签在桌面是纯装饰的 26px 小胶囊，但星图卡片和文章页把它们做成了链接 / 按钮 */
   a.tag,
   button.tag {
@@ -72,12 +66,6 @@
     height: 44px;
   }
 
-  /* 阅读页「目录」浮钮：桌面靠 padding 撑到 38px，手机上加到 44px */
-  .toc__fab {
-    min-height: 44px;
-    padding: 10px 16px;
-  }
-
   /* 表单控件保持 16px，iOS 才不会在聚焦时把整页放大 */
   .slot input,
   .slot textarea,
@@ -88,7 +76,6 @@
   }
 
   /* 横向滑动的容器不显示滚动条，但保留惯性；右端留一道渐隐，暗示还能继续滑 */
-  .filter-row,
   .atlas-legend,
   .tarot-spread,
   .shelf-doing ul {
@@ -98,7 +85,6 @@
     mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), transparent 100%);
   }
 
-  .filter-row::-webkit-scrollbar,
   .atlas-legend::-webkit-scrollbar,
   .tarot-spread::-webkit-scrollbar,
   .shelf-doing ul::-webkit-scrollbar {
@@ -107,93 +93,11 @@
 }
 
 /* --------------------------------------------------------------------------
-   顶栏：一条更窄的观测缝
-   -------------------------------------------------------------------------- */
-@media (max-width: 860px) {
-  .nav {
-    padding: 8px var(--gutter) 0;
-  }
-
-  /* 胶囊上方那条缝会露出滚过去的内容（切掉半个字）。铺一层向下淡出的压暗层，
-     比把胶囊加高更轻，也不会在首屏多出一条硬边 */
-  .nav::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: calc(var(--nav-h) + 16px);
-    background: linear-gradient(
-      to bottom,
-      rgba(3, 4, 10, 0.98) 0,
-      rgba(3, 4, 10, 0.92) 40px,
-      rgba(3, 4, 10, 0) 100%
-    );
-    pointer-events: none;
-    z-index: -1;
-  }
-
-  .nav__bar {
-    height: calc(var(--nav-h) - 12px);
-    padding: 0 6px 0 12px;
-    gap: 10px;
-  }
-
-  /* 手机上内容会从胶囊底下穿过，底色要比桌面更实，否则两条文字叠在一起 */
-  .nav__bar,
-  .nav.is-condensed .nav__bar {
-    background: rgba(7, 9, 20, 0.93);
-    -webkit-backdrop-filter: blur(22px) saturate(140%);
-    backdrop-filter: blur(22px) saturate(140%);
-  }
-
-  .nav__mark {
-    width: auto;
-    height: 26px;
-  }
-
-  .nav__word {
-    font-size: 0.92rem;
-    letter-spacing: 0.06em;
-  }
-
-  .nav__sub {
-    font-size: 0.75rem;
-    letter-spacing: 0.34em;
-  }
-
-  .nav__tools {
-    gap: 2px;
-  }
-
-  .nav__tool {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-  }
-
-  /* 搜索只剩图标：文字标签在手机上挤不下，也没有快捷键 */
-  .nav__search-label,
-  .nav__kbd {
-    display: none;
-  }
-
-  .nav__search {
-    width: 44px;
-    padding: 0;
-    justify-content: center;
-  }
-}
-
-/* --------------------------------------------------------------------------
    全部栏目菜单：两栏并排的「星表」，一行放两个分区，中缝一条竖线、行间一条横线
    -------------------------------------------------------------------------- */
 @media (max-width: 860px) {
   .mobile-menu {
-    top: calc(var(--nav-h) + 2px);
     padding: 10px;
-    max-height: calc(100svh - var(--nav-h) - 96px);
-    overflow-y: auto;
     /* 菜单正下方就是每帧重绘的星空和星系标签。原来那层 0.92 的玻璃底会把下层的字
        隐约透上来，而且字跟着动画一直在游走，盯久了晕。
        这里直接做成不透明的底面：哪怕只剩 2% 的透出量，在这么暗的底子上也够读出字形。
@@ -275,23 +179,11 @@
     text-overflow: ellipsis;
   }
 
-  .mobile-menu__tools {
-    margin-top: 10px;
-  }
-
-  .mobile-menu__tools > * {
-    flex: 1;
-    min-height: 46px;
-  }
 }
 
 /* 横屏手机（视口很矮）：两栏四行 + 检索漂流一屏放不下。
    把行高压到 44、藏掉拉丁铭文，尽量让整张星表一屏看完。 */
 @media (max-width: 860px) and (max-height: 560px) {
-  .mobile-menu {
-    max-height: calc(100svh - var(--nav-h) - 76px);
-  }
-
   .mobile-menu__link {
     min-height: 44px;
     padding: 5px 10px;
@@ -325,137 +217,14 @@
   }
 }
 
-/* 更矮就真的放不下了：底部渐隐提示「下面还有」，而不是硬生生切断一行 */
-@media (max-width: 860px) and (max-height: 360px) {
-  .mobile-menu {
-    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 18px), transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 18px), transparent 100%);
-  }
-}
-
 /* --------------------------------------------------------------------------
    轨道坞（OrbitDock）：屏幕底部的一条星轨
    -------------------------------------------------------------------------- */
-.dock {
-  display: none;
-}
-
 @media (max-width: 860px) {
-  .dock {
-    position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-    z-index: 34;
-    display: block;
-    padding: 5px 4px 4px;
-    border-radius: 22px;
-    border: 1px solid var(--glass-border);
-    background: rgba(8, 10, 22, 0.9);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    backdrop-filter: blur(20px) saturate(140%);
-    box-shadow: 0 -1px 0 rgba(239, 232, 218, 0.06) inset, 0 14px 40px -18px rgba(0, 0, 0, 0.9);
-  }
-
-  .dock__list {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    align-items: stretch;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .dock__cell {
-    min-width: 0;
-  }
-
-  .dock__item {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 5px;
-    width: 100%;
-    min-height: 48px;
-    padding: 6px 0 4px;
-    border: 0;
-    background: none;
-    border-radius: 16px;
-    color: var(--ash);
-    text-align: center;
-    transition: color var(--dur-2) var(--ease-out), background var(--dur-2) var(--ease-out);
-  }
-
-  .dock__item[aria-current='page'] {
-    color: var(--bone);
-    background: rgba(239, 232, 218, 0.06);
-  }
-
-  .dock__bead {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    color: var(--c, var(--bone-2));
-  }
-
-  .dock__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--c, var(--bone-2));
-    opacity: 0.62;
-    transition: opacity var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-spring);
-  }
-
-  .dock__ring {
-    position: absolute;
-    inset: 1px;
-    border-radius: 50%;
-    border: 1px solid color-mix(in srgb, var(--c, var(--bone-2)) 45%, transparent);
-    opacity: 0;
-    transform: scale(0.6);
-    transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-spring);
-  }
-
-  .dock__item[aria-current='page'] .dock__dot {
-    opacity: 1;
-    transform: scale(1.15);
-    box-shadow: 0 0 10px 1px var(--c);
-  }
-
-  .dock__item[aria-current='page'] .dock__ring {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  .dock__item:active {
-    background: rgba(239, 232, 218, 0.1);
-  }
-
-  .dock__label {
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    line-height: 1;
-    white-space: nowrap;
-  }
-
-  .dock__item--more .dock__bead {
-    color: var(--dust);
-  }
-
   /* 内容给底部星轨让位 */
   .page,
   .home {
     padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* 阅读页右下角还挂着「目录」浮钮（78–118px 高），页尾再多留一截，
-     否则文章末尾的上一篇 / 下一篇会被它压住 */
-  .page--read {
-    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
   }
 
   .footer {
@@ -467,71 +236,6 @@
    首页 · hero：标题先落地，星仪缩到一屏之内
    -------------------------------------------------------------------------- */
 @media (max-width: 860px) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-    align-content: start;
-    gap: 0;
-    /* 桌面版的 hero 用外边距把内容压进 1200 的量度；手机上没有双栏，
-       改由这里的内边距给出同一条左轴（--gutter），不然文字会贴到屏幕边缘 */
-    padding: calc(var(--nav-h) + 10px) var(--gutter) 20px;
-  }
-
-  .hero__copy {
-    max-width: none;
-  }
-
-  .hero__kicker {
-    font-size: 0.75rem;
-    letter-spacing: 0.24em;
-  }
-
-  .hero__title {
-    margin: 10px 0 0;
-    font-size: clamp(2rem, 9.4vw, 2.75rem);
-    line-height: 1.18;
-    letter-spacing: 0.005em;
-  }
-
-  .hero__actions {
-    margin-top: 20px;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .hero__actions .knob {
-    flex: 1 1 40%;
-  }
-
-  /* 手机上没有快捷键，检索变成一枚安静的胶囊，和两个主按钮区分开 */
-  .hero__search {
-    flex: 0 0 auto;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0 16px;
-    margin-top: 2px;
-    font-size: 0.78rem;
-    letter-spacing: 0.04em;
-    color: var(--bone);
-    border: 1px solid var(--line-2);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.02);
-  }
-
-  .hero__search:active {
-    background: rgba(255, 255, 255, 0.06);
-  }
-
-  .hero__search kbd {
-    display: inline-block;
-    margin: 0 4px;
-  }
-
-  /* 星仪排在文案之后：先读到“这是什么”，再看到可点的星系 */
-  .hero__orrery {
-    order: 0;
-    margin: 6px 0 0;
-  }
-
   /* 手机上一屏只有一栏，星仪直接吃满这一栏的宽度（桌面那两条 --size 是给双栏排版的）。
      真正的放大在 galaxy.ts 里：手机上把最外轨道从舞台的 0.38 提到 0.46，
      所以画布没变宽多少，画出来的星系却大了一圈。 */
@@ -544,12 +248,6 @@
     gap: 0;
     padding: 7px 11px;
     min-height: 36px;
-    align-content: center;
-    border-radius: 999px;
-    border: 1px solid var(--line-2);
-    background: rgba(6, 8, 18, 0.66);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
   }
 
   /* 标签是绝对定位浮在星轨上的，直接加高会和相邻的标签叠在一起。
@@ -561,21 +259,12 @@
     border-radius: 999px;
   }
 
-  .gx__zh {
-    font-size: 0.78rem;
-    letter-spacing: 0.02em;
-  }
-
   .gx__meta {
     display: none;
   }
 
   .gx__label:active {
     border-color: currentColor;
-  }
-
-  .hero__cue {
-    display: none;
   }
 }
 
@@ -589,8 +278,6 @@
   }
 
   .home-sec__head {
-    flex-direction: column;
-    align-items: flex-start;
     gap: 8px;
     margin-bottom: 18px;
   }
@@ -676,11 +363,6 @@
   .oracle__actions .text-action {
     min-height: 44px;
     font-size: 0.78rem;
-  }
-
-  .essay-card {
-    min-height: 0;
-    padding: 18px;
   }
 
   /* 年表行整行可点，但桌面靠 14px 上下内边距才 40px；
@@ -798,18 +480,6 @@
     padding: 2px 7px;
   }
 
-  /* 工具条：搜索独占一行，排序与筛选跟在后面 */
-  .toolbar {
-    margin: 4px 0 8px;
-    gap: 8px;
-    align-items: center;
-  }
-
-  .toolbar .search-box {
-    flex: 1 1 100%;
-    max-width: none;
-  }
-
   .seg {
     padding: 3px;
   }
@@ -818,21 +488,6 @@
     min-height: 44px;
     padding: 0 12px;
     font-size: 0.78rem;
-  }
-
-  .filter-row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    gap: 6px;
-    margin: 0 0 16px;
-    padding: 2px 0 6px;
-    /* 渐隐落在页面右缘而不是屏幕外，才看得出“还能滑” */
-    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
-  }
-
-  .filter-row > * {
-    flex: none;
   }
 
   .chip {
@@ -850,51 +505,6 @@
    列表：随笔年表 / 笔记卡片 / 文件轨道
    -------------------------------------------------------------------------- */
 @media (max-width: 860px) {
-  .ember-line {
-    padding-left: 0;
-  }
-
-  .ember-line__list::before {
-    left: 49px;
-  }
-
-  .ember-line__item {
-    grid-template-columns: 38px 20px minmax(0, 1fr);
-    gap: 8px;
-  }
-
-  .ember-line__y {
-    font-size: 2.4rem;
-  }
-
-  .ember-line__day {
-    font-size: 1.15rem;
-    line-height: 1.1;
-  }
-
-  .ember-line__mon {
-    font-size: 0.75rem;
-    letter-spacing: 0.1em;
-  }
-
-  .ember-line__when {
-    padding-top: 14px;
-  }
-
-  .ember-card {
-    padding: 14px 16px;
-  }
-
-  .ember-card__title {
-    font-size: 1.08rem;
-    line-height: 1.35;
-  }
-
-  .ember-card__sum {
-    font-size: 0.84rem;
-    line-height: 1.65;
-  }
-
   .frost-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -902,16 +512,6 @@
 
   .frost-card {
     padding: 16px 16px 14px;
-  }
-
-  .frost-card__title {
-    font-size: 1.06rem;
-    line-height: 1.35;
-  }
-
-  .frost-card__sum {
-    font-size: 0.84rem;
-    line-height: 1.65;
   }
 
   .belt__row {
@@ -965,7 +565,6 @@
     justify-content: flex-start;
     gap: 6px 12px;
     margin-top: 10px;
-    font-size: 0.75rem;
   }
 
   .article__abstract {
@@ -980,16 +579,6 @@
 
   .article__layout {
     gap: 20px;
-  }
-
-  .article__body {
-    padding: 20px 16px 26px;
-    border-radius: var(--r-md);
-  }
-
-  .prose {
-    font-size: 1.02rem;
-    line-height: 1.9;
   }
 
   .prose h2 {
@@ -1011,17 +600,6 @@
   .prose pre {
     margin-inline: -6px;
     font-size: 0.8rem;
-  }
-
-  .toc__fab {
-    right: 14px;
-    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .toc__sheet {
-    right: 12px;
-    bottom: calc(128px + env(safe-area-inset-bottom, 0px));
-    width: calc(100vw - 24px);
   }
 
   .neighbors__pn {
@@ -1317,49 +895,6 @@
 }
 
 /* --------------------------------------------------------------------------
-   书影音 / 文件
-   -------------------------------------------------------------------------- */
-@media (max-width: 860px) {
-  .shelf-bar {
-    gap: 10px;
-    margin: 4px 0 16px;
-  }
-
-  .shelf-kind {
-    padding: 6px 12px;
-    font-size: 0.78rem;
-  }
-
-  .shelf-doing ul {
-    gap: 10px;
-  }
-
-  .shelf-doing li {
-    flex: 0 0 min(80vw, 320px);
-  }
-
-  .shelf-doing__item {
-    grid-template-columns: 76px minmax(0, 1fr);
-    gap: 12px;
-    padding: 12px;
-  }
-
-  .shelf-wall {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 12px;
-  }
-
-  .cover__title {
-    font-size: 0.8rem;
-    line-height: 1.35;
-  }
-
-  .drawer__panel {
-    width: 100vw;
-  }
-}
-
-/* --------------------------------------------------------------------------
    页脚
    -------------------------------------------------------------------------- */
 @media (max-width: 860px) {
@@ -1388,42 +923,6 @@
    小屏（≤380px）再收紧一点，避免标题与按钮换行
    -------------------------------------------------------------------------- */
 @media (max-width: 380px) {
-  .hero__title {
-    font-size: 1.92rem;
-  }
-
-  /* 320px 的机器上三个工具按钮会顶出胶囊右缘：收紧品牌字与工具间距，
-     但按钮本身不再缩到 44px 以下（否则手指点不中） */
-  .nav__bar {
-    padding: 0 4px 0 10px;
-    gap: 6px;
-  }
-
-  .nav__mark {
-    width: auto;
-    height: 24px;
-  }
-
-  .nav__word {
-    font-size: 0.82rem;
-    letter-spacing: 0.04em;
-  }
-
-  .nav__tools {
-    gap: 0;
-  }
-
-  .nav__tool,
-  .nav__search {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-  }
-
-  .dock__label {
-    font-size: 0.75rem;
-  }
-
   .oracle {
     grid-template-columns: 96px minmax(0, 1fr);
   }

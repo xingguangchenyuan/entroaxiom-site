@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { worlds, type World, type WorldKey } from '../../config/worlds';
+import { worldByKey, worlds, type World, type WorldKey } from '../../config/worlds';
 import { Galaxy, type LabelFrame } from '../../lib/galaxy';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
@@ -33,6 +33,7 @@ const LABEL_W = 96;
 const META_W = 220;
 /** 换边时左边线滑过去的时间常数（秒）：比公转快得多，又不至于看出「跳」 */
 const MIX_EASE = 0.45;
+const COMPACT = '(max-width: 860px)';
 
 /** 相对日期：今天 / 昨天 / N 天前 / N 个月前 */
 function ago(date?: string): string {
@@ -68,7 +69,13 @@ export function Orrery({ stats }: Props) {
   const reducedRef = useRef(reduced);
   reducedRef.current = reduced;
 
-  const byKey = useMemo(() => new Map(worlds.map((w) => [w.key, w])), []);
+  const [mobile, setMobile] = useState(() => window.matchMedia(COMPACT).matches);
+  useEffect(() => {
+    const media = window.matchMedia(COMPACT);
+    const update = () => setMobile(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
 
   /* 标签位置：直接写 style，不触发 React 重渲染 */
   const applyLabels = useCallback((frames: LabelFrame[]) => {
@@ -119,16 +126,16 @@ export function Orrery({ stats }: Props) {
 
     const galaxy = new Galaxy(canvas, {
       reduced,
-      mobile: window.matchMedia('(max-width: 720px)').matches,
+      mobile,
       // 断点与 mobile.css 对齐：≤860px 时标签被压成一行胶囊，让位算法要知道它更高。
       // 桌面也是同一套胶囊（圆点 + 中文，拉丁副名挪进展开行），实测最宽 96、高 30——
       // 报小了会让两个标签叠在一起，报大了会把标签推到离星球很远的地方。
-      labelMetrics: () => (window.innerWidth <= 860 ? { w: 96, h: 38 } : { w: 96, h: 30 }),
+      labelMetrics: () => ({ w: LABEL_W, h: mobile ? 44 : 30 }),
       // 手机首页底部有常驻的轨道坞（.dock，约 60px 高 + 安全区）。星系铺满宽度后，
       // 最下面那颗行星的标签正好落在坞下面点不到，所以把这截重叠量出来让开
       // （galaxy.ts 会把它夹到舞台的 40% 以内，窄屏上不至于把整张图压扁）。
       bottomReserve: () => {
-        if (window.innerWidth > 860) return 0;
+        if (!mobile) return 0;
         const dock = document.querySelector('.dock');
         if (!dock) return 0;
         return Math.max(0, wrap.getBoundingClientRect().bottom - dock.getBoundingClientRect().top);
@@ -180,10 +187,11 @@ export function Orrery({ stats }: Props) {
       galaxy.stop();
       galaxyRef.current = null;
     };
-  }, [applyLabels, reduced]);
+  }, [applyLabels, mobile, reduced]);
 
   /* 指针视差 + 画布上的命中测试 */
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch' || (e.target as HTMLElement).closest('.gx__label')) return;
     const galaxy = galaxyRef.current;
     const wrap = wrapRef.current;
     if (!galaxy || !wrap) return;
@@ -191,7 +199,6 @@ export function Orrery({ stats }: Props) {
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
     galaxy.setPointer(nx, ny);
-    if (e.pointerType === 'touch') return;
     const hitKey = galaxy.hit(e.clientX - rect.left, e.clientY - rect.top);
     galaxy.setHovered(hitKey);
     // 悬到星球上就给个手型，告诉人这是能点进去的
@@ -199,13 +206,7 @@ export function Orrery({ stats }: Props) {
     else delete wrap.dataset.hover;
   };
 
-  /** 点中星球：立刻进路由，中间不加过渡动画 */
-  const go = useCallback((key: WorldKey) => {
-    const w = byKey.get(key);
-    if (w) navigate(w.path);
-  }, [byKey, navigate]);
-
-  /** 画布上直接点星球：只要悬停已高亮，点一次就进去 */
+  /** 触摸和鼠标共用 click，滑动页面时不在按下瞬间导航。 */
   const onCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('.gx__label')) return; // 标签本身是 <Link>，点击由路由处理
     const galaxy = galaxyRef.current;
@@ -213,36 +214,13 @@ export function Orrery({ stats }: Props) {
     if (!galaxy || !wrap) return;
     const rect = wrap.getBoundingClientRect();
     const key = galaxy.hit(e.clientX - rect.left, e.clientY - rect.top);
-    if (!key) return;
-    go(key);
+    if (key) navigate(worldByKey[key].path);
   };
 
   const onPointerLeave = () => {
     galaxyRef.current?.setPointer(0, 0);
     galaxyRef.current?.setHovered(null);
     if (wrapRef.current) delete wrapRef.current.dataset.hover;
-  };
-
-  /** 移动端：轻点在行星上先选中（展开标签），再点一次才进入 */
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'touch') return;
-    const galaxy = galaxyRef.current;
-    const wrap = wrapRef.current;
-    if (!galaxy || !wrap) return;
-    const rect = wrap.getBoundingClientRect();
-    const hitKey = galaxy.hit(e.clientX - rect.left, e.clientY - rect.top);
-    if (!hitKey) {
-      galaxy.setHovered(null);
-      delete wrap.dataset.selected;
-      return;
-    }
-    const current = wrap.dataset.selected;
-    if (current === hitKey) {
-      go(hitKey);
-    } else {
-      wrap.dataset.selected = hitKey;
-      galaxy.setHovered(hitKey);
-    }
   };
 
   const metaFor = (key: WorldKey) => {
@@ -265,7 +243,6 @@ export function Orrery({ stats }: Props) {
       ref={wrapRef}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
-      onPointerDown={onPointerDown}
       onClick={onCanvasClick}
     >
       <canvas ref={canvasRef} className="gx__canvas" aria-hidden="true" />

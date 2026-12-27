@@ -339,13 +339,85 @@ test('restoreScroll: cancel stops everything and reports not-reached; later call
   assert.equal(results.length, 1);
 });
 
+/* ---------------- 列表与详情的往返 ---------------- */
+
+test('随笔、笔记和文件保留原始查询串，连续阅读沿用同一条来源记录', () => {
+  const { listOrigin, listNavigation } = runtime()('./lib/listNavigation');
+  for (const pathname of ['/essays', '/notes', '/files']) {
+    const search = '?q=%E6%98%9F+%26+%23&cat=%E6%97%A5%E5%B8%B8&sort=title&view=list';
+    const location = { pathname, search, hash: '#item', key: 'first', state: { old: true } };
+    const first = listNavigation(pathname, listOrigin(location));
+    const next = listNavigation(pathname, first.origin);
+    assert.equal(next.back.to, pathname + search + location.hash);
+    assert.equal(next.back.state.restoreScroll, true);
+    assert.equal(next.back.state.listKey, location.key);
+    assert.equal(next.origin.state, undefined);
+  }
+});
+
+test('直接访问、跨栏目阅读和无效来源均回到本栏目顶部', () => {
+  const { listNavigation } = runtime()('./lib/listNavigation');
+  const invalidUrls = ['/essays?q=a', '/notes/other', '/notes-old', '//example.org', 'https://example.org/notes'];
+  const states = [
+    null,
+    {},
+    { listUrl: '/notes?q=1' },
+    { listUrl: '/notes', listKey: 1 },
+    ...invalidUrls.map((listUrl) => ({ listUrl, listKey: 'first' })),
+  ];
+  for (const state of states) {
+    const { back, origin } = listNavigation('/notes', state);
+    assert.equal(back.to, '/notes');
+    assert.equal(back.state, undefined);
+    assert.equal(origin, undefined);
+  }
+});
+
+test('连续阅读后返回筛选列表，浏览器后退和前进分别命中各自的滚动记录', async () => {
+  const { createMemoryRouter } = require('react-router-dom');
+  const { scrollEntry, listOrigin, listNavigation } = runtime()('./lib/listNavigation');
+  const router = createMemoryRouter([{ path: '*' }], { initialEntries: ['/notes'] });
+  try {
+    await router.navigate('/notes?q=react&sort=title', { replace: true });
+    const source = router.state.location;
+    await router.navigate('/notes/a', { state: listOrigin(source) });
+    const first = listNavigation('/notes', router.state.location.state);
+    await router.navigate('/notes/b', { state: first.origin });
+    const { back } = listNavigation('/notes', router.state.location.state);
+    await router.navigate(back.to, { state: back.state });
+    const returned = router.state.location;
+    assert.equal(returned.search, source.search);
+    assert.equal(scrollEntry({ ...returned, key: returned.state.listKey }), scrollEntry(source));
+    assert.notEqual(scrollEntry(returned), scrollEntry(source));
+    await router.navigate(-3);
+    assert.equal(scrollEntry(router.state.location), scrollEntry(source));
+    await router.navigate(3);
+    assert.equal(scrollEntry(router.state.location), scrollEntry(returned));
+  } finally {
+    router.dispose();
+  }
+});
+
+test('列表位置按历史条目隔离，同路径其他页面保留原来的滚动行为', () => {
+  const { scrollEntry, listOrigin, listNavigation } = runtime()('./lib/listNavigation');
+  const initial = { pathname: '/files', search: '?sort=size', hash: '', key: 'default' };
+  const later = { ...initial, key: 'later' };
+  const { back } = listNavigation('/files', listOrigin(initial));
+  assert.equal(scrollEntry({ ...later, key: back.state.listKey }), scrollEntry(initial));
+  assert.notEqual(scrollEntry(initial), scrollEntry({ ...initial, search: '?sort=title' }));
+  assert.notEqual(scrollEntry(initial), scrollEntry(later));
+  assert.notEqual(scrollEntry(later), scrollEntry({ ...later, key: 'newer' }));
+  assert.equal(scrollEntry({ ...later, pathname: '/shelf' }), '/shelf');
+});
+
 /* ---------------- structure guards ---------------- */
 
-test('useScrollRestore only restores on POP or an explicit restoreScroll state, and effect depends on pathname only', () => {
+test('useScrollRestore 仅在 POP 或明确返回列表时恢复，同页筛选保留当前位置', () => {
   const src = fs.readFileSync(path.resolve('src/hooks/useScrollRestore.ts'), 'utf8');
   assert.match(src, /type === 'POP'/);
   assert.match(src, /restoreScroll\s*===\s*true/);
-  assert.match(src, /\},\s*\[pathname\]\);\s*\}\s*$/);
+  assert.match(src, /previousPath.current === pathname && type === 'REPLACE'/);
+  assert.match(src, /\},\s*\[pathname, entry\]\);\s*\}\s*$/);
 });
 
 test('palette and list search ignore keys while the IME is composing', () => {
@@ -582,13 +654,16 @@ test('星核: 光图比原图大一圈以容纳拉长的耀斑；星系里星核
   assert.match(gx, /core\.draw\(this\.ctx, x, y, this\.coreHalf/);
 });
 
-test('首页: 星系宽度随右栏、高度受「视口 − 顶栏 − 留白」限制（放大后不顶到下一屏）', () => {
+test('首页: 标题随左栏缩放，星系在右栏内按可用高度放大，手机切换单栏', () => {
   const css = read('src/styles/home.css');
-  // 文字栏定宽、星仪一方吃剩下的宽度并贴住右缘
-  assert.match(css, /grid-template-columns:\s*minmax\(0, 584px\) minmax\(420px, 1fr\)/);
-  assert.match(css, /padding:\s*calc\(var\(--nav-h\) \+ 24px\) 0 64px max\(var\(--gutter\),\s*calc\(\(100% - var\(--maxw\)\) \/ 2\)\)/);
-  assert.match(css, /--size:\s*min\(100%, 760px, calc\(100svh - var\(--nav-h\) - 96px\)\)/);
-  assert.match(css, /max-width: 980px\) \{ \.gx \{ --size: min\(94vw, 560px\)/);
+  assert.match(css, /\.hero__copy\s*\{[^}]*container-type:\s*inline-size/);
+  // 每行八个全角字符，字距和字号合计不能超过文字栏宽度。
+  const title = css.match(/\.hero__title\s*\{([^}]+)\}/)[1];
+  const size = Number(title.match(/([\d.]+)cqi/)[1]);
+  const spacing = Number(title.match(/letter-spacing:\s*([\d.]+)em/)[1]);
+  assert.ok(8 * size * (1 + spacing) <= 100);
+  assert.match(css, /--size:\s*min\(100%,[^;]*calc\(100svh - var\(--nav-h\) - 32px\)/);
+  assert.match(css, /max-width: 860px\)\s*\{\s*\.hero\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
 });
 
 

@@ -1,17 +1,40 @@
 import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import type { HomeData } from '../../content/contract.generated';
+import type { HomeData, IndexEntry } from '../../content/contract.generated';
 import { contentLink } from '../../content/corpus';
 import type { GuestMessage } from '../../content/types';
 import { axioms } from '../../config/axioms';
 import { worldByKey } from '../../config/worlds';
 import { useInView } from '../../hooks/useInView';
 import { useCountUp } from '../../hooks/useCountUp';
-import { formatBytes, formatDate } from '../../lib/format';
+import { formatBytes } from '../../lib/format';
 import { IconArrow, IconShuffle } from '../ui/Icons';
 import { Sigil } from '../guestbook/Sigil';
 import { Stars } from '../shelf/Stars';
 import { ErrorState } from '../state/ErrorState';
+
+/** 首页摘要已经包含各栏更新日期，直接从成功加载的栏目里选取。 */
+export function LatestUpdate({ home }: { home: HomeData | null }) {
+  if (!home) return <div className="hero__latest skeleton__row" aria-hidden="true" />;
+
+  let latest: IndexEntry | undefined;
+  for (const item of Object.values(home.latest).flat()) {
+    if (!item.date || home.failed.includes(item.kind)) continue;
+    if (!latest?.date || item.date > latest.date) latest = item;
+  }
+  if (!latest?.date) return null;
+
+  const date = latest.date.slice(0, 10);
+  const world = worldByKey[latest.kind];
+  return (
+    <Link to={contentLink(latest.kind, latest.id)} className="hero__latest" data-hue={world.hue}>
+      <span className="hero__latest-label">最近更新</span>
+      <span className="hero__latest-title"><span className="sr-only">{world.module} · </span>{latest.title}</span>
+      <time dateTime={date} className="mono">{date.replace(/-/g, '.')}</time>
+      <IconArrow size={16} />
+    </Link>
+  );
+}
 
 /* ---------------- 今日神谕：每天抽一张公理牌 ---------------- */
 function dayIndex(n: number, salt = 0, date = new Date()): number {
@@ -90,16 +113,18 @@ export function EssayStrip({ home, onRetry }: StripProps) {
   const w = worldByKey.essays;
   return (
     <section className="home-sec" data-hue={w.hue}>
-      <SecHead latin={`${w.latin} · ${w.body}`} title="最近的余烬" to={w.path} lead={w.motto} />
+      <SecHead latin={`${w.latin} · ${w.body}`} title="最近的随笔" to={w.path} lead={w.motto} />
       {home?.failed.includes('essays') && <ErrorState onRetry={onRetry} />}
       <div className="essay-strip">
         {!home && <SkeletonRows n={3} />}
         {items.map((e, i) => (
-          <Link key={e.id} to={contentLink(e.kind, e.id)} className={`essay-card glass glass--interactive lit${i === 0 ? ' essay-card--lead' : ''}`}>
-            <span className="essay-card__date readout">{formatDate(undefined, e.date ?? undefined)}</span>
+          <Link key={e.id} to={contentLink(e.kind, e.id)} className={i === 0 ? 'essay-card essay-card--lead' : 'essay-card'}>
+            <div className="essay-card__meta">
+              {e.date && <time className="readout" dateTime={e.date}>{e.date.slice(0, 10)}</time>}
+              <span>{e.category ?? '随笔'}</span>
+            </div>
             <h3 className="essay-card__title display">{e.title}</h3>
-            <p className="essay-card__sum">{e.summary}</p>
-            <span className="tag">{e.category ?? '随笔'}</span>
+            {e.summary && <p className="essay-card__sum">{e.summary}</p>}
           </Link>
         ))}
       </div>
@@ -117,10 +142,9 @@ export function NoteLedger({ home, onRetry }: StripProps) {
       {home?.failed.includes('notes') && <ErrorState onRetry={onRetry} />}
       <ol className="note-ledger" role="list">
         {!home && <SkeletonRows n={4} />}
-        {items.map((e, i) => (
+        {items.map((e) => (
           <li key={e.id}>
             <Link to={contentLink(e.kind, e.id)} className="note-ledger__row">
-              <span className="note-ledger__n mono">{String(i + 1).padStart(2, '0')}</span>
               <span className="note-ledger__title">{e.title}</span>
               <span className="note-ledger__cat">{e.category}</span>
               <span className="note-ledger__date readout">{e.date?.slice(0, 10)}</span>

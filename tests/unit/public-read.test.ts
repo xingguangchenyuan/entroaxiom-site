@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { EssayStrip, NoteLedger, ShelfStrip } from '../../src/components/home/HomeSections';
+import { EssayStrip, LatestUpdate, NoteLedger, ShelfStrip } from '../../src/components/home/HomeSections';
 import { __setClock, clearCache } from '../../src/content/cache';
 import { invalidateContent, watchContentChanges } from '../../src/content/changes';
 import type { HomeData, IndexEntry } from '../../src/content/contract.generated';
@@ -47,6 +47,23 @@ it('首页只请求摘要，栏目失败仅在相应栏目展示重试', async (
   expect(render(EssayStrip)).toContain('公开随笔');
   expect(render(NoteLedger)).not.toContain('role="alert"');
   expect(render(ShelfStrip)).toContain('role="alert"');
+});
+
+it('最近更新跳过失败栏目和无日期条目，书影音直接打开对应详情', () => {
+  const render = (home: HomeData) => renderToStaticMarkup(
+    createElement(StaticRouter, { location: '/' }, createElement(LatestUpdate, { home })),
+  );
+  expect(render(partial)).toBe('');
+
+  const latest: HomeData['latest'] = {
+    essays: [essay, { ...essay, id: 'essay-2', date: '2026-10-18' }],
+    shelf: [{ ...essay, kind: 'shelf', id: 'A&B', title: '录音集', date: '2026-11-01' }],
+  };
+  expect(render({ ...partial, latest })).toContain('href="/essays/essay-2"');
+  const markup = render({ ...partial, latest, failed: [] });
+  expect(markup).toContain('href="/shelf?item=A%26B"');
+  expect(markup).toContain('录音集');
+  expect(markup).toContain('2026.11.01');
 });
 
 it('语料按需请求，保留可用栏目，与首页一起在 60 秒失效', async () => {

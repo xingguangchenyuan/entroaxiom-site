@@ -5,8 +5,9 @@ import { invalidateContent } from '../content/changes';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { usePalette } from '../hooks/usePalette';
 import { Knob } from '../components/ui/Knob';
+import { IconArrow, IconShuffle } from '../components/ui/Icons';
 import { Orrery, type PlanetStat } from '../components/home/Orrery';
-import { CometTicker, EssayStrip, NoteLedger, Oracle, Scale, ShelfStrip } from '../components/home/HomeSections';
+import { CometTicker, EssayStrip, LatestUpdate, NoteLedger, Oracle, Scale, ShelfStrip } from '../components/home/HomeSections';
 import { DemoBadge } from '../components/list/DemoBadge';
 import { ErrorState } from '../components/state/ErrorState';
 import { getHome, peekHome, listGuestbook } from '../content/loader';
@@ -46,29 +47,31 @@ export function HomePage() {
     <main id="main" className="home" tabIndex={-1}>
       <section className="hero" aria-labelledby="hero-h">
         <div className="hero__copy">
-          <p className="hero__kicker latin">Systema · entroaxiom · MMXXVI</p>
+          <div className="hero__kicker">
+            <p className="latin">Entroaxiom · 熵与公理</p>
+            <DemoBadge />
+          </div>
           <h1 id="hero-h" className="hero__title display">
             <span className="hero__line">在无序的熵变中，</span>
             <span className="hero__line hero__line--accent">确立世界的公理。</span>
           </h1>
           <div className="hero__actions">
-            <Knob to="/atlas" size="lg">走进星图</Knob>
-            <Knob tone="dark" size="lg" onClick={drift}>随机漂流</Knob>
+            <Knob to="/atlas" size="lg">走进星图 <IconArrow size={18} /></Knob>
+            <button type="button" className="text-action" onClick={drift}>
+              <IconShuffle size={16} /> 随机漂流
+            </button>
             <button type="button" className="text-action hero__search" onClick={palette.open}>
-              <span className="only-wide">或按 <kbd>/</kbd> 检索星空</span>
-              <span className="only-mob">检索星空</span>
+              <kbd>/</kbd> 检索星空
             </button>
           </div>
-          <DemoBadge />
+          {!homeFailed && <LatestUpdate home={home} />}
         </div>
         <div className="hero__orrery">
           <Orrery stats={stats} />
         </div>
-        <div className="hero__cue" aria-hidden="true"><span /></div>
       </section>
 
       <div className="home-body">
-        <Oracle />
         {homeFailed ? (
           <section className="home-sec" aria-label="随笔、笔记与书影音">
             <ErrorState onRetry={invalidateContent} />
@@ -82,6 +85,7 @@ export function HomePage() {
             </div>
           </>
         )}
+        <Oracle />
         <CometTicker messages={guests?.items ?? null} failed={guestsFailed} onRetry={guestbook.retry} />
         {!homeFailed && home?.failed.includes('files') && <ErrorState message="暂时无法读取档案统计。" onRetry={invalidateContent} />}
         <Scale home={home} guests={guests?.total} />

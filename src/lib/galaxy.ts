@@ -497,7 +497,7 @@ export class Galaxy {
     let bestD = Infinity;
     for (const p of this.planets) {
       const d = Math.hypot(p.x - x, p.y - y);
-      const lim = Math.max(13, p.radius * 2.6);
+      const lim = Math.max(this.opts.mobile ? 22 : 13, p.radius * 2.6);
       if (d < lim && d < bestD) {
         bestD = d;
         best = p.key;

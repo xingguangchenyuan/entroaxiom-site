@@ -104,16 +104,19 @@ export function ShelfPage() {
 
       {doing.length > 0 && (
         <section className="shelf-doing" aria-label="航行中">
-          <p className="latin shelf-doing__k">In Itinere · 航行中</p>
+          <h2 className="shelf-doing__k display">
+            航行中 <span className="latin" aria-hidden="true">In Itinere</span>
+          </h2>
           <ul role="list">
-            {doing.map((i) => (
-              <li key={i.id}>
-                <button type="button" className="shelf-doing__item" onClick={() => set('item', i.id)} style={{ ['--c' as string]: SHELF_KIND[i.kind].color } as CSSProperties}>
-                  <Cover item={i} />
-                  <span>
-                    <span className="shelf-doing__title">{i.title}</span>
-                    <span className="shelf-doing__creator">{i.creator}</span>
-                    {i.quote && <span className="shelf-doing__quote">“{i.quote}”</span>}
+            {doing.map((item) => (
+              <li key={item.id}>
+                <button type="button" className="shelf-doing__item" onClick={() => set('item', item.id)}>
+                  <Cover item={item} />
+                  <span className="shelf-doing__info">
+                    <span className="sr-only">{SHELF_KIND[item.kind].label}</span>
+                    <span className="shelf-doing__title display">{item.title}</span>
+                    <span className="shelf-doing__creator">{item.creator}</span>
+                    {item.quote && <span className="shelf-doing__quote">“{item.quote}”</span>}
                   </span>
                 </button>
               </li>
@@ -123,19 +126,30 @@ export function ShelfPage() {
       )}
 
       {rest.length > 0 && (
-        <ul className="shelf-wall" role="list">
-          {rest.map((i, n) => (
-            <li key={i.id} style={{ ['--i' as string]: n } as CSSProperties}>
-              <button type="button" className="shelf-card lit" onClick={() => set('item', i.id)} style={{ ['--c' as string]: SHELF_KIND[i.kind].color } as CSSProperties}>
-                <Cover item={i} />
+        <ul className="shelf-wall" role="list" aria-label="书影音收藏">
+          {rest.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                className="shelf-card"
+                onClick={() => set('item', item.id)}
+                style={{ ['--c' as string]: SHELF_KIND[item.kind].color } as CSSProperties}
+              >
+                <span className="shelf-card__art">
+                  <Cover item={item} />
+                </span>
                 <span className="shelf-card__body">
-                  <span className="shelf-card__title">{i.title}</span>
+                  <span className="shelf-card__title display">{item.title}</span>
                   <span className="shelf-card__creator">
-                    {i.creator}
-                    {i.year && ` · ${i.year}`}
+                    {[item.creator, item.year].filter(Boolean).join(' · ')}
                   </span>
                   <span className="shelf-card__foot">
-                    {i.rating != null ? <Stars value={i.rating} size={12} /> : <span className="readout">{SHELF_STATUS[i.status]}</span>}
+                    <KindIcon kind={item.kind} size={14} />
+                    <span className="sr-only">{SHELF_KIND[item.kind].label}</span>
+                    {item.rating != null && <Stars value={item.rating} />}
+                    {(item.rating == null || item.status !== 'done') && (
+                      <span className="readout">{SHELF_STATUS[item.status]}</span>
+                    )}
                   </span>
                 </span>
               </button>

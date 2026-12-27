@@ -17,7 +17,7 @@ export function isNavActive(pathname: string, { to, end }: Pick<NavItem, 'to' | 
 }
 
 export const navItems: NavItem[] = [
-  { to: '/', label: '星仪', latin: 'Orrery', end: true },
+  { to: '/', label: '首页', latin: 'Orrery', end: true },
   { to: '/essays', label: '随笔', latin: 'Essays', color: '#ef8456' },
   { to: '/notes', label: '笔记', latin: 'Notes', color: '#9fd6e0' },
   { to: '/shelf', label: '书影音', latin: 'Shelf', color: '#ab93ff' },
@@ -69,7 +69,7 @@ export const copy = {
   notFound: {
     title: '这里是视界之外',
     desc: '你寻找的天体不存在，或已经坠入了黑洞。',
-    backHome: '返回星仪',
+    backHome: '返回首页',
   },
   contentMissing: '内容不存在',
   contentMissingDesc: '这篇内容不存在，或者没有公开。',

@@ -36,8 +36,8 @@ html[data-perf='low'] * {
   backdrop-filter: none !important;
 }
 html[data-perf='low'] .glass { background: var(--glass-fill-2); }
-html[data-perf='low'] .nav.is-condensed .nav__bar,
 html[data-perf='low'] .nav__bar { background: rgba(8, 10, 22, 0.86); }
+html[data-perf='low'] .nav.is-condensed .nav__bar { background: var(--abyss); }
 html[data-perf='low'] .chart__card { background: rgba(6, 7, 14, 0.88); }
 
 .glass--sm { border-radius: var(--r-md); }

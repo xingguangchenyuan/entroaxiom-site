@@ -31,7 +31,7 @@ function matches(file: FileItem, q: string, cat: string): boolean {
 export function FilesPage() {
   const world = worldByKey.files;
   useDocumentTitle(world.module);
-  const { query, category, sort, setQuery, setCategory, setSort, clear } = useListQuery();
+  const { query, category, sort, detailState, setQuery, setCategory, setSort, clear } = useListQuery();
   const state = useAsync(() => listFiles(), [], peekFiles);
   const files = state.status === 'ready' ? state.data : null;
 
@@ -114,7 +114,7 @@ export function FilesPage() {
             <ul className="belt" role="list" aria-label={`文件列表，共 ${filtered.length} 项`}>
               {filtered.map((f, i) => (
                 <li key={f.id} style={{ ['--i' as string]: i } as CSSProperties}>
-                  <Link to={`/files/${encodeURIComponent(f.id)}`} className="belt__row lit">
+                  <Link to={`/files/${encodeURIComponent(f.id)}`} state={detailState} className="belt__row lit">
                     <FileGlyph kind={f.kind} ext={f.ext} seed={i} />
                     <span className="belt__main">
                       <span className="belt__name">{f.name}</span>

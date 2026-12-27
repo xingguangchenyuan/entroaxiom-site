@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { getFile, peekFile } from '../content/loader';
 import type { FileItem } from '../content/types';
 import { copy } from '../config/site';
 import { useAsync } from '../hooks/useAsync';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { RESTORE_SCROLL } from '../hooks/useScrollRestore';
+import { listNavigation } from '../lib/listNavigation';
 import { formatBytes, kindLabel } from '../lib/format';
 import { FileGlyph } from '../components/files/FileGlyph';
 import { Lightbox } from '../components/reading/Lightbox';
@@ -50,6 +50,7 @@ function FilePreview({ file }: { file: FileItem }) {
 
 export function FileDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { back } = listNavigation('/files', useLocation().state);
   const state = useAsync<FileItem | undefined>(() => (id ? getFile(id) : Promise.resolve(undefined)), [id], () => (id ? peekFile(id) : undefined));
   const file = state.status === 'ready' ? state.data : undefined;
   useDocumentTitle(file?.name, file?.description);
@@ -85,7 +86,7 @@ export function FileDetailPage() {
 
   return (
     <main id="main" className="page page--read" tabIndex={-1} data-hue="sol">
-      <Link to="/files" state={RESTORE_SCROLL} className="text-action article__back">
+      <Link {...back} className="text-action article__back">
         <IconBack size={15} /> {copy.backToList} · 文件库
       </Link>
       <header className="file-head">
@@ -118,7 +119,7 @@ export function FileDetailPage() {
               <span className="knob__cap"><IconDownload size={17} /> {copy.download}</span>
             </a>
           )}
-          <Knob to="/files" tone="dark" size="sm" block>返回文件库</Knob>
+          <Knob {...back} tone="dark" size="sm" block>返回文件库</Knob>
         </aside>
       </div>
     </main>

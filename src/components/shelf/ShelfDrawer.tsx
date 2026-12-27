@@ -22,8 +22,8 @@ function coverSeed(title: string): { a: number; b: number; x: number; y: number 
 export function Cover({ item }: { item: ShelfItem }) {
   const s = coverSeed(item.title);
   const style = {
-    ['--ca' as string]: `hsl(${s.a} 70% 62%)`,
-    ['--cb' as string]: `hsl(${s.b} 60% 30%)`,
+    ['--ca' as string]: `hsl(${s.a} 49% 68%)`,
+    ['--cb' as string]: `hsl(${s.b} 42% 28%)`,
     ['--cx' as string]: `${s.x}%`,
     ['--cy' as string]: `${s.y}%`,
   } as CSSProperties;
@@ -32,13 +32,15 @@ export function Cover({ item }: { item: ShelfItem }) {
   const [brokenCover, setBrokenCover] = useState<string>();
   const showImage = !!item.cover && item.cover !== brokenCover;
   return (
-    <span className={`cover cover--${item.kind}`} style={style} aria-hidden="true">
+    <span className={`cover cover--${item.kind}${showImage ? '' : ' cover--fallback'}`} style={style} aria-hidden="true">
       {showImage ? (
-        <img src={item.cover} alt="" loading="lazy" onError={() => setBrokenCover(item.cover)} />
+        <img src={item.cover} alt="" loading="lazy" decoding="async" onError={() => setBrokenCover(item.cover)} />
       ) : (
-        <span className="cover__title display">{item.title}</span>
+        <>
+          <span className="cover__planet" />
+          {item.kind !== 'music' && <span className="cover__title display">{item.title}</span>}
+        </>
       )}
-      <span className="cover__kind"><KindIcon kind={item.kind} size={14} /></span>
     </span>
   );
 }
@@ -68,15 +70,15 @@ export function ShelfDrawer({ item, onClose }: { item: ShelfItem; onClose: () =>
         {(item.tags?.length ?? 0) > 0 && (
           <p className="drawer__tags">{item.tags!.map((t) => <span key={t} className="tag">{t}</span>)}</p>
         )}
-        <p className="readout drawer__date">{item.date ? `记于 ${item.date}` : ''}</p>
+        {item.date && <p className="readout drawer__date">记于 {item.date}</p>}
         <div className="drawer__actions">
           <FavoriteButton type="shelf" id={item.id} />
+          {item.link && (
+            <a className="text-action" href={item.link} target="_blank" rel="noreferrer noopener">
+              外部链接 <IconExternal size={14} />
+            </a>
+          )}
         </div>
-        {item.link && (
-          <a className="text-action" href={item.link} target="_blank" rel="noreferrer noopener">
-            外部链接 <IconExternal size={14} />
-          </a>
-        )}
       </div>
     </div>
   );

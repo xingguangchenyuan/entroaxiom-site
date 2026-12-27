@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { listOrigin, type ListOrigin } from '../lib/listNavigation';
 
 export const ALL = '全部';
 export type SortKey = 'recent' | 'title' | 'size' | 'rating';
@@ -11,6 +12,7 @@ interface ListQuery {
   /** 分类，「全部」表示未筛选 */
   category: string;
   sort: SortKey;
+  detailState: ListOrigin;
   setQuery: (q: string) => void;
   setCategory: (category: string) => void;
   setSort: (s: SortKey) => void;
@@ -34,23 +36,25 @@ export function useListQuery(): ListQuery {
 
   const commit = useCallback(
     (next: { q?: string; cat?: string; sort?: SortKey }) => {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams(searchParams);
       const q = (next.q ?? query).trim();
       const cat = next.cat ?? category;
       const s = next.sort ?? sort;
       if (q) params.set('q', q);
+      else params.delete('q');
       if (cat && cat !== ALL) params.set('cat', cat);
+      else params.delete('cat');
       if (s !== 'recent') params.set('sort', s);
-      const search = params.toString();
-      navigate(search ? `${location.pathname}?${search}` : location.pathname, { replace: true });
+      else params.delete('sort');
+      navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash }, { replace: true });
     },
-    [query, category, sort, location.pathname, navigate],
+    [searchParams, query, category, sort, location.pathname, location.hash, navigate],
   );
 
   const setQuery = useCallback((q: string) => commit({ q }), [commit]);
   const setCategory = useCallback((cat: string) => commit({ cat }), [commit]);
   const setSort = useCallback((s: SortKey) => commit({ sort: s }), [commit]);
-  const clear = useCallback(() => navigate(location.pathname, { replace: true }), [navigate, location.pathname]);
+  const clear = useCallback(() => commit({ q: '', cat: ALL, sort: 'recent' }), [commit]);
 
-  return { query, category, sort, setQuery, setCategory, setSort, clear };
+  return { query, category, sort, detailState: listOrigin(location), setQuery, setCategory, setSort, clear };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { copy } from '../../config/site';
 import { isImeComposing } from '../../lib/ime';
 import { IconClose, IconSearch } from '../ui/Icons';
@@ -19,15 +19,29 @@ export function SearchBox({ label, placeholder, currentQuery, onSubmit }: Props)
   const [draft, setDraft] = useState(currentQuery);
   const composing = useRef(false);
   const timer = useRef<number | undefined>(undefined);
+  const submitRef = useRef(onSubmit);
 
-  useEffect(() => setDraft(currentQuery), [currentQuery]);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // 等待期间可能切换分类或排序，届时应在最新的筛选条件上提交关键词。
+  useLayoutEffect(() => {
+    submitRef.current = onSubmit;
+  }, [onSubmit]);
+
+  useLayoutEffect(() => {
+    setDraft(currentQuery);
+    return () => window.clearTimeout(timer.current);
+  }, [currentQuery]);
 
   const schedule = (v: string) => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      if (!composing.current) onSubmit(v.trim());
+      if (!composing.current) submitRef.current(v.trim());
     }, 220);
+  };
+
+  const clear = () => {
+    window.clearTimeout(timer.current);
+    setDraft('');
+    onSubmit('');
   };
 
   return (
@@ -56,8 +70,8 @@ export function SearchBox({ label, placeholder, currentQuery, onSubmit }: Props)
             window.clearTimeout(timer.current);
             onSubmit(draft.trim());
           } else if (e.key === 'Escape' && draft) {
-            setDraft('');
-            onSubmit('');
+            e.preventDefault();
+            clear();
           }
         }}
       />
@@ -66,10 +80,7 @@ export function SearchBox({ label, placeholder, currentQuery, onSubmit }: Props)
           type="button"
           className="search-box__clear"
           aria-label={copy.clearSearch}
-          onClick={() => {
-            setDraft('');
-            onSubmit('');
-          }}
+          onClick={clear}
         >
           <IconClose size={15} />
         </button>

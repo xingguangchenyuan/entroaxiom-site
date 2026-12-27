@@ -21,14 +21,13 @@ const EMPTY_ESSAYS: Essay[] = [];
 
 /**
  * 随笔：一条竖直的“余烬时间线”。
- * 年份是大号的罗马式数字，每篇随笔是一颗挂在时间线上的火星，
- * 旁边写着当时的心境与地点。偶数条目向右、奇数向左（宽屏时）。
+ * 每篇随笔是一颗挂在时间线上的火星，旁边写着当时的心境与地点。
  */
 export function EssaysPage() {
   const world = worldByKey.essays;
   useDocumentTitle(world.module);
   const state = useAsync(() => listEssays(), [], peekEssays);
-  const { query, category, setQuery, setCategory, clear } = useListQuery();
+  const { query, category, detailState, setQuery, setCategory, clear } = useListQuery();
 
   const all = state.status === 'ready' ? state.data : EMPTY_ESSAYS;
   const { categories, counts } = useMemo(() => categoryCounts(all), [all]);
@@ -67,9 +66,9 @@ export function EssaysPage() {
                         <span className="ember-line__day mono">{d.slice(8, 10)}</span>
                         <span className="latin ember-line__mon">{MONTHS[m - 1] ?? ''}</span>
                       </div>
-                      <Link to={`/essays/${encodeURIComponent(e.id)}`} className="ember-card lit">
+                      <Link to={`/essays/${encodeURIComponent(e.id)}`} state={detailState} className="ember-card">
                         <div className="ember-card__meta">
-                          {e.category && <span className="tag">{e.category}</span>}
+                          {e.category && <span className="ember-card__category">{e.category}</span>}
                           {e.mood && <span className="ember-card__mood">心境 · {e.mood}</span>}
                           {e.place && <span className="ember-card__place">@ {e.place}</span>}
                         </div>
