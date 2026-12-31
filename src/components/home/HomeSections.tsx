@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import type { HomeData, IndexEntry } from '../../content/contract.generated';
 import { contentLink } from '../../content/corpus';
 import type { GuestMessage } from '../../content/types';
-import { axioms } from '../../config/axioms';
-import { worldByKey } from '../../config/worlds';
+import { axioms, type Axiom } from '../../config/axioms';
+import { worldByKey, type World } from '../../config/worlds';
+import { drawAxiom } from '../../lib/exploration';
 import { useInView } from '../../hooks/useInView';
 import { useCountUp } from '../../hooks/useCountUp';
 import { formatBytes } from '../../lib/format';
@@ -37,34 +38,50 @@ export function LatestUpdate({ home }: { home: HomeData | null }) {
 }
 
 /* ---------------- 今日神谕：每天抽一张公理牌 ---------------- */
-function dayIndex(n: number, salt = 0, date = new Date()): number {
-  const seed = date.getFullYear() * 372 + date.getMonth() * 31 + date.getDate() + salt * 7;
+function dayIndex(n: number, date = new Date()): number {
+  const seed = date.getFullYear() * 372 + date.getMonth() * 31 + date.getDate();
   return ((seed * 2654435761) >>> 0) % n;
 }
 
-export function Oracle() {
-  const [salt, setSalt] = useState(0);
-  const a = axioms[dayIndex(axioms.length, salt)];
+export function Oracle({ empty }: { empty: ReadonlySet<string> }) {
+  const [{ current: a, previous }, setDraw] = useState<{ current: Axiom; previous?: Axiom }>(
+    () => ({ current: axioms[dayIndex(axioms.length)] }),
+  );
+  const draw = () => setDraw({ current: drawAxiom(a.numeral), previous: a });
   return (
     <section className="oracle" aria-labelledby="oracle-h" style={{ ['--c' as string]: a.color } as CSSProperties}>
-      <div className="oracle__card" key={`${a.numeral}-${salt}`}>
-        <span className="oracle__numeral latin">{a.numeral}</span>
-        <p className="oracle__arcana latin">{a.arcana}</p>
-        <h2 id="oracle-h" className="oracle__title display">{a.title}</h2>
-        <p className="oracle__gloss">{a.gloss}</p>
+      <div className="oracle__deck">
+        {[previous, a].map((card) => card && (
+          <div
+            key={card.numeral}
+            className="oracle__card"
+            style={{ '--c': card.color } as CSSProperties}
+            aria-hidden={card === previous}
+            onAnimationEnd={card === previous ? () => setDraw({ current: a }) : undefined}
+          >
+            <span className="oracle__numeral latin">{card.numeral}</span>
+            <p className="oracle__arcana latin">{card.arcana}</p>
+            <h2 id={card === a ? 'oracle-h' : undefined} className="oracle__title display">{card.title}</h2>
+            <p className="oracle__gloss">{card.gloss}</p>
+          </div>
+        ))}
       </div>
       <div className="oracle__side">
-        <p className="home-kicker latin">Oraculum · 今日神谕</p>
-        <p className="oracle__body">{a.body}</p>
+        <div>
+          <p className="home-kicker">今日神谕</p>
+          <div aria-live="polite" aria-atomic="true">
+            <p key={a.numeral} className="oracle__body"><span className="sr-only">{a.title}。</span>{a.body}</p>
+          </div>
+        </div>
         <div className="oracle__actions">
-          {a.to && (
+          <button type="button" className="text-action" onClick={draw}>
+            <IconShuffle size={14} /> 再抽一张
+          </button>
+          {a.to && !empty.has(a.to) && (
             <Link className="text-action" to={a.to}>
               {a.toLabel} <IconArrow size={14} />
             </Link>
           )}
-          <button type="button" className="text-action" onClick={() => setSalt((s) => s + 1)}>
-            <IconShuffle size={14} /> 再抽一张
-          </button>
           <Link className="text-action" to="/axioms">
             全部七张牌
           </Link>
@@ -75,19 +92,16 @@ export function Oracle() {
 }
 
 /* ---------------- 区块标题 ---------------- */
-function SecHead({ latin, title, to, lead }: { latin: string; title: string; to?: string; lead?: string }) {
+function SecHead({ world }: { world: World }) {
   return (
     <header className="home-sec__head">
       <div>
-        <p className="home-kicker latin">{latin}</p>
-        <h2 className="home-sec__title display">{title}</h2>
-        {lead && <p className="home-sec__lead">{lead}</p>}
+        <h2 className="home-sec__title display">{world.module}</h2>
+        <p className="home-sec__lead">{world.motto}</p>
       </div>
-      {to && (
-        <Link to={to} className="text-action">
-          全部 <IconArrow size={14} />
-        </Link>
-      )}
+      <Link to={world.path} className="text-action">
+        全部<span className="sr-only">{world.module}</span> <IconArrow size={14} />
+      </Link>
     </header>
   );
 }
@@ -113,7 +127,7 @@ export function EssayStrip({ home, onRetry }: StripProps) {
   const w = worldByKey.essays;
   return (
     <section className="home-sec" data-hue={w.hue}>
-      <SecHead latin={`${w.latin} · ${w.body}`} title="最近的随笔" to={w.path} lead={w.motto} />
+      <SecHead world={w} />
       {home?.failed.includes('essays') && <ErrorState onRetry={onRetry} />}
       <div className="essay-strip">
         {!home && <SkeletonRows n={3} />}
@@ -138,7 +152,7 @@ export function NoteLedger({ home, onRetry }: StripProps) {
   const w = worldByKey.notes;
   return (
     <section className="home-sec" data-hue={w.hue}>
-      <SecHead latin={`${w.latin} · ${w.body}`} title="冷光下的笔记" to={w.path} lead={w.motto} />
+      <SecHead world={w} />
       {home?.failed.includes('notes') && <ErrorState onRetry={onRetry} />}
       <ol className="note-ledger" role="list">
         {!home && <SkeletonRows n={4} />}
@@ -162,7 +176,7 @@ export function ShelfStrip({ home, onRetry }: StripProps) {
   const w = worldByKey.shelf;
   return (
     <section className="home-sec" data-hue={w.hue}>
-      <SecHead latin={`${w.latin} · ${w.body}`} title="借来的星光" to={w.path} lead={w.motto} />
+      <SecHead world={w} />
       {home?.failed.includes('shelf') && <ErrorState onRetry={onRetry} />}
       <div className="shelf-strip">
         {!home && <SkeletonRows n={3} />}
@@ -185,7 +199,7 @@ export function CometTicker({ messages, failed, onRetry }: { messages: GuestMess
   const list = messages ?? [];
   return (
     <section className="home-sec" data-hue={w.hue}>
-      <SecHead latin={`${w.latin} · ${w.body}`} title="掠过的彗星" to={w.path} lead={w.motto} />
+      <SecHead world={w} />
       {failed && <ErrorState onRetry={onRetry} />}
       {!failed && list.length > 0 && (
         <div className="comet-ticker" aria-label="最近的留言">

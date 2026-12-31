@@ -7,8 +7,8 @@
  *    （否则会白白吞掉浏览器自己的 Ctrl+K，例如 Firefox 的聚焦搜索栏）。
  */
 
-/** 命令面板之外的模态弹层：灯箱和抽屉自己写了 role="dialog"，欢迎层的 role 由 Radix 在运行时加上 */
-export const OTHER_MODAL_SELECTOR = '[role="dialog"]:not(.palette__box)';
+/** Radix 的非模态目录和菜单也带 dialog 角色，仍应允许直接唤起检索。 */
+export const OTHER_MODAL_SELECTOR = '[role="dialog"]:not(.palette__box, [aria-modal="false"])';
 
 export interface ShortcutKey {
   key: string;

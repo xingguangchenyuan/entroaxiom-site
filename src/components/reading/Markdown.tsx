@@ -48,7 +48,6 @@ function ImageNode({ src, alt }: { src?: string; alt?: string }) {
   // 不要拿它去请求（必然 404），也不要给“重试”—— 重试一百次也不会变。
   const isInternalRef = !!src && src.startsWith('asset:');
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [zoom, setZoom] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
   // 地址里已有查询串时用 & 追加，不会拼出「?a=1?retry=1」
   const actualSrc = src ? withRetryParam(src, retryNonce) : src;
@@ -62,32 +61,29 @@ function ImageNode({ src, alt }: { src?: string; alt?: string }) {
   }
 
   return (
-    <>
-      <span className={`md-img${state === 'loading' ? ' is-loading' : ''}`}>
-        {state !== 'error' && (
-          <button type="button" className="md-img__btn" aria-label={copy.zoomAlt} onClick={() => actualSrc && setZoom(actualSrc)}>
-            <img src={actualSrc} alt={alt ?? ''} loading="lazy" decoding="async" onLoad={() => setState('ready')} onError={() => setState('error')} />
+    <span className={`md-img${state === 'loading' ? ' is-loading' : ''}`}>
+      {state !== 'error' && (
+        <Lightbox triggerClassName="md-img__btn" src={actualSrc} alt={alt ?? ''}>
+          <img src={actualSrc} alt={alt ?? ''} loading="lazy" decoding="async" onLoad={() => setState('ready')} onError={() => setState('error')} />
+        </Lightbox>
+      )}
+      {state === 'error' && (
+        <span className="md-img__fallback">
+          <span>{copy.imageFailed}</span>
+          <button
+            type="button"
+            className="text-action"
+            onClick={() => {
+              setRetryNonce((n) => n + 1);
+              setState('loading');
+            }}
+          >
+            {copy.retry}
           </button>
-        )}
-        {state === 'error' && (
-          <span className="md-img__fallback">
-            <span>{copy.imageFailed}</span>
-            <button
-              type="button"
-              className="text-action"
-              onClick={() => {
-                setRetryNonce((n) => n + 1);
-                setState('loading');
-              }}
-            >
-              {copy.retry}
-            </button>
-          </span>
-        )}
-        {alt && state === 'ready' && <span className="md-img__cap">{alt}</span>}
-      </span>
-      {zoom && <Lightbox src={zoom} alt={alt ?? ''} onClose={() => setZoom(null)} />}
-    </>
+        </span>
+      )}
+      {alt && state === 'ready' && <span className="md-img__cap">{alt}</span>}
+    </span>
   );
 }
 

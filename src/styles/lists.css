@@ -348,7 +348,6 @@
   grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
   gap: 16px;
 }
-.frost-grid > li { animation: rise 0.55s var(--ease-out) both; animation-delay: min(240ms, calc(var(--i) * 45ms)); }
 .frost-card {
   position: relative;
   display: flex;
@@ -465,7 +464,7 @@
   flex-direction: column;
   gap: 8px;
 }
-.belt > li { animation: rise 0.6s var(--ease-out) both; animation-delay: calc(var(--i) * 50ms); }
+.belt > li { animation: rise 0.6s var(--ease-out) both; animation-delay: min(240ms, calc(var(--i) * 50ms)); }
 .belt > li:nth-child(odd) .belt__row { margin-left: clamp(0px, 3vw, 36px); }
 .belt__row {
   display: grid;

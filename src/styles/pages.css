@@ -22,27 +22,29 @@
 .axioms__p { color: var(--bone-2); margin: 6px 0; font-family: var(--font-display); max-width: 60ch; }
 
 /* 七张牌摊在桌面上：中间一张最高，往两边依次沉下去并各自偏转一点。
-   始终一排——这是「一只手把牌摊开」的弧，折行就散了；牌宽度按展板宽度算，
-   窄屏上一起缩小，而不是挤到第二行去。
+   牌宽按展板宽度算，翻开多张时可以横向浏览，给背面正文留足宽度。
    上下留白是给旋转留的：transform 不参与布局，牌转 6° 后外接框会超出自身盒子，
    不留白就会压到下面的「第八条公理」。 */
 ol.tarot-spread {
   list-style: none;
-  padding: 10px 0 40px;
-  margin: 0 auto;
+  padding: 24px var(--gutter) 64px;
+  margin: -14px calc(-1 * var(--gutter)) 0;
   display: flex;
   flex-wrap: nowrap;
-  justify-content: center;
+  justify-content: safe center;
   gap: 18px;
-  max-width: var(--widew);
+  overflow-x: auto;
+  scroll-padding-inline: var(--gutter);
 }
 .tarot-slot {
   /* (100vw − 两侧留白 − 六个间隔) / 7：正好七张并排，永远不折行 */
-  flex: 0 0 min(172px, calc((100vw - 2 * var(--gutter) - 108px) / 7));
+  flex: 0 1 min(172px, calc((100vw - 2 * var(--gutter) - 108px) / 7));
+  min-width: 0;
   perspective: 1200px;
   transform: translateY(var(--dy, 0px)) rotate(var(--rot, 0deg));
-  animation: deal 0.8s var(--ease-out) both;
-  animation-delay: calc(var(--i) * 90ms);
+  animation: deal 0.5s var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 38ms);
+  transition: flex-basis 0.4s var(--ease-out);
 }
 .tarot-slot:nth-child(1) { --rot: -6deg; --dy: 22px; }
 .tarot-slot:nth-child(2) { --rot: -4deg; --dy: 9.8px; }
@@ -57,12 +59,34 @@ ol.tarot-spread {
 }
 .tarot {
   position: relative;
+  width: 100%;
   aspect-ratio: 5 / 8.4;
   transform-style: preserve-3d;
-  transition: transform 0.9s var(--ease-spring);
+  transition: transform 0.55s var(--ease-out);
 }
 .tarot.is-flipped { transform: rotateY(180deg); }
-.tarot-slot:hover .tarot:not(.is-flipped) { transform: translateY(-8px) rotateY(-8deg); }
+@media (min-width: 861px) {
+  .tarot-spread { scrollbar-width: thin; }
+  .tarot-slot { min-width: 96px; }
+  .tarot-slot:has(.is-flipped) { min-width: 216px; flex-basis: 264px; z-index: 1; }
+  .tarot-slot .tarot__front { padding-inline: 6px; }
+  .tarot-slot .tarot__arcana { letter-spacing: 0.04em; }
+  .tarot { min-height: 242px; }
+  .tarot.is-flipped { aspect-ratio: auto; }
+  .tarot.is-flipped .tarot__back { position: relative; min-height: 340px; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tarot-slot:hover .tarot:not(.is-flipped) {
+    transform: translateY(-6px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition-duration: 180ms;
+  }
+  .tarot__front::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    border-radius: inherit; opacity: var(--lo); transition: opacity 180ms;
+    background: radial-gradient(circle at var(--lx) var(--ly), rgba(255, 255, 255, 0.15), transparent 55%);
+  }
+  .tarot-slot:hover .tarot__glyph { transform: rotate(6deg) scale(1.04); }
+}
 .tarot__face {
   position: absolute;
   inset: 0;
@@ -87,21 +111,15 @@ ol.tarot-spread {
     linear-gradient(180deg, #0c0b14, #05050a);
   box-shadow: inset 0 0 0 6px #05050a, inset 0 0 0 7px color-mix(in srgb, var(--c) 35%, transparent), 0 24px 50px -30px var(--c);
 }
-.tarot__front:focus-visible { outline: 2px solid var(--c); outline-offset: 4px; }
+.tarot__face:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
 .tarot__glyph { width: 62%; color: var(--c); filter: drop-shadow(0 0 10px var(--c)); transition: transform 1.2s var(--ease-out); }
-.tarot-slot:hover .tarot__glyph { transform: rotate(14deg) scale(1.05); }
 .tarot__num { font-size: 1.3rem; color: var(--c); letter-spacing: 0.3em; }
-/* 牌名是拉丁全大写，最长的是 THE OUROBOROS。七张并排后牌面只有 172 宽，
-   所以字号收到 11.5、字距放到 0.16em；牌够宽时再禁止折行，免得只有这一张
-   掉成两行、三张并排时高度对不齐。1150 以下牌面只剩不到 100 宽，
-   强行不折行会顶出牌框，那种宽度就让它自己折。 */
+/* 翻开相邻卡牌时，较长的拉丁牌名也要留在牌框内。 */
 .tarot__arcana {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--bone-2);
-  letter-spacing: 0.16em;
-}
-@media (min-width: 1150px) {
-  .tarot__arcana { white-space: nowrap; }
+  letter-spacing: 0.1em;
+  overflow-wrap: anywhere;
 }
 .tarot__back {
   transform: rotateY(180deg);
@@ -113,9 +131,9 @@ ol.tarot-spread {
   box-shadow: inset 0 0 0 6px #07070c, inset 0 0 0 7px color-mix(in srgb, var(--c) 35%, transparent);
   overflow: auto;
 }
-.tarot__title { font-size: 1.3rem; margin: 4px 0 0; color: #fff; line-height: 1.35; }
+.tarot__title { font-size: 1.3rem; margin: 4px 0 0; color: #fff; line-height: 1.35; text-wrap: balance; }
 .tarot__body { font-size: var(--t-sm); color: var(--bone-2); line-height: 1.8; margin: 0; }
-.tarot__gloss { font-size: var(--t-xs); color: var(--c); margin: 0; font-family: var(--font-display); }
+.tarot__gloss { font-size: var(--t-xs); color: var(--c); margin: 0; font-family: var(--font-display); text-wrap: balance; }
 .tarot__foot { margin-top: auto; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; font-size: var(--t-sm); }
 .tarot__reflip { color: var(--dust); }
 

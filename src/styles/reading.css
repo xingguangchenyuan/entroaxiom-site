@@ -239,11 +239,9 @@
   .toc__toggle { color: var(--glacier-hi); font-size: var(--t-sm); }
   .toc__toggle[aria-expanded='true'] { background: var(--line); }
   .toc__sheet {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    width: min(380px, 100% - 2 * var(--gutter));
-    max-height: min(70svh, calc(100svh - var(--nav-h) - var(--dock-h, 0px) - 18px));
+    z-index: 36;
+    width: min(380px, 100vw - 2 * var(--gutter));
+    max-height: min(70svh, var(--radix-popover-content-available-height), calc(100svh - var(--nav-h) - var(--dock-h, 0px) - 18px));
     overflow-y: auto;
     overscroll-behavior: contain;
     overflow-wrap: anywhere;
@@ -258,7 +256,6 @@
   .toc__list a[aria-current='true']::before { top: calc(50% - 4px); }
 }
 @media (max-width: 860px) {
-  .toc__sheet { right: var(--gutter); }
   .article__abstract { border-left: 2px solid var(--hue); }
   .article__body {
     margin-inline: calc(-1 * var(--gutter));

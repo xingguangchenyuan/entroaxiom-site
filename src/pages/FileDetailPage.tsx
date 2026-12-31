@@ -18,7 +18,6 @@ import { FavoriteButton } from '../components/reading/FavoriteButton';
 
 /** 可预览文件的展示区：图片（点击放大）、PDF（内嵌，不可用时回退） */
 function FilePreview({ file }: { file: FileItem }) {
-  const [zoom, setZoom] = useState(false);
   const [broken, setBroken] = useState(false);
   // 没有可用公开地址：通常是文件仍是私密，或后台漏把 asset: 引用换成公开 URL。
   // 明确说“未公开”，而不是静默渲染空白。
@@ -28,12 +27,9 @@ function FilePreview({ file }: { file: FileItem }) {
     return broken ? (
       <p className="file-note">{copy.imageFailed}</p>
     ) : (
-      <>
-        <button type="button" className="file-preview file-preview--image" aria-label={copy.zoomAlt} onClick={() => setZoom(true)}>
-          <img src={file.src} alt={file.name} onError={() => setBroken(true)} />
-        </button>
-        {zoom && <Lightbox src={file.src} alt={file.name} onClose={() => setZoom(false)} />}
-      </>
+      <Lightbox triggerClassName="file-preview file-preview--image" src={file.src} alt={file.name}>
+        <img src={file.src} alt={file.name} onError={() => setBroken(true)} />
+      </Lightbox>
     );
   }
   if (file.kind === 'pdf') {

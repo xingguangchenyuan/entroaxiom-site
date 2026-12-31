@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { copy } from '../config/site';
 import { worldByKey } from '../config/worlds';
@@ -7,6 +8,7 @@ import type { Note } from '../content/types';
 import { useAsync } from '../hooks/useAsync';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useListQuery, type SortKey } from '../hooks/useListQuery';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import { categoryCounts, filterItems } from '../lib/listFilter';
 import { ModuleHeader } from '../components/list/ModuleHeader';
 import { SearchBox } from '../components/list/SearchBox';
@@ -27,6 +29,7 @@ export function NotesPage() {
   const world = worldByKey.notes;
   useDocumentTitle(world.module);
   const state = useAsync(() => listNotes(), [], peekNotes);
+  const reduced = usePrefersReducedMotion();
   const { query, category, sort, detailState, setQuery, setCategory, setSort, clear } = useListQuery();
 
   const all = state.status === 'ready' ? state.data : EMPTY_NOTES;
@@ -60,8 +63,13 @@ export function NotesPage() {
 
       {shown.length > 0 && (
         <ul className="frost-grid" role="list">
-          {shown.map((n, i) => (
-            <li key={n.id} style={{ ['--i' as string]: i } as React.CSSProperties}>
+          {shown.map((n) => (
+            <motion.li
+              key={n.id}
+              layout={reduced ? false : 'position'}
+              layoutDependency={shown}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
               <Link to={`/notes/${encodeURIComponent(n.id)}`} state={detailState} className="frost-card">
                 <div className="frost-card__meta">
                   <span className="frost-card__cat">{n.category ?? '未分类'}</span>
@@ -77,7 +85,7 @@ export function NotesPage() {
                   </div>
                 ) : null}
               </Link>
-            </li>
+            </motion.li>
           ))}
         </ul>
       )}

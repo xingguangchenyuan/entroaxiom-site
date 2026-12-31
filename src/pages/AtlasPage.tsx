@@ -2,17 +2,24 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCorpus } from '../hooks/useCorpus';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import { worldByKey } from '../config/worlds';
 import { byRecent, type Corpus } from '../content/corpus';
 import type { ContentType } from '../content/types';
 import { StarChart } from '../components/atlas/StarChart';
+import { AtlasProjection, type AtlasView } from '../components/atlas/AtlasProjection';
+import { Knob } from '../components/ui/Knob';
 import { Segmented } from '../components/ui/Segmented';
 import { EmptyState } from '../components/state/EmptyState';
 import { ErrorState } from '../components/state/ErrorState';
 import { DemoBadge } from '../components/list/DemoBadge';
 
-type View = 'chart' | 'timeline' | 'tags';
 const KINDS: ContentType[] = ['essays', 'notes', 'shelf', 'files'];
+const VIEW_GUIDE: Record<AtlasView, string> = {
+  chart: '每颗星代表一条内容，越靠近中心越新。',
+  timeline: '内容按月排列，最近的排在最前面。',
+  tags: '标签越大，关联的内容越多。点选查看星座。',
+};
 
 /* ---------- 星盘 ---------- */
 function ChartView({ corpus }: { corpus: Corpus }) {
@@ -50,17 +57,19 @@ function ChartView({ corpus }: { corpus: Corpus }) {
         ))}
       </div>
       <StarChart entries={corpus.entries} hidden={hidden} tag={tag} onTag={setTag} />
-      <div className="atlas-constellations">
-        <p className="latin">Constellationes · 选一个标签，连成星座</p>
-        <div className="atlas-constellations__row">
-          {corpus.tags.slice(0, 24).map((t) => (
-            <button key={t.name} type="button" className="chip" aria-pressed={tag === t.name} onClick={() => setTag(tag === t.name ? null : t.name)}>
-              {t.name}
-              <span className="chip__n">{t.count}</span>
-            </button>
-          ))}
+      {corpus.tags.length > 0 && (
+        <div className="atlas-constellations">
+          <p className="atlas-constellations__title">选一个标签，连成星座</p>
+          <div className="atlas-constellations__row">
+            {corpus.tags.slice(0, 24).map((t) => (
+              <button key={t.name} type="button" className="chip" aria-pressed={tag === t.name} onClick={() => setTag(tag === t.name ? null : t.name)}>
+                {t.name}
+                <span className="chip__n">{t.count}</span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -69,8 +78,8 @@ function ChartView({ corpus }: { corpus: Corpus }) {
 function TimelineView({ corpus }: { corpus: Corpus }) {
   const groups = useMemo(() => {
     const m = new Map<string, Corpus['entries']>();
-    [...corpus.entries].filter((e) => e.date).sort(byRecent).forEach((e) => {
-      const k = e.date!.slice(0, 7);
+    [...corpus.entries].sort(byRecent).forEach((e) => {
+      const k = e.date?.slice(0, 7) || '未标日期';
       if (!m.has(k)) m.set(k, []);
       m.get(k)!.push(e);
     });
@@ -85,8 +94,8 @@ function TimelineView({ corpus }: { corpus: Corpus }) {
             {list.map((e) => (
               <li key={`${e.kind}:${e.id}`} style={{ ['--c' as string]: worldByKey[e.kind].color } as CSSProperties}>
                 <Link to={e.to} className="trail__item">
-                  <span className="trail__dot" aria-hidden="true" />
-                  <span className="readout">{e.date!.slice(5, 10)}</span>
+                  <span className="trail__dot" data-atlas-entry={`${e.kind}:${e.id}`} aria-hidden="true" />
+                  <span className="readout">{e.date?.slice(5, 10) || '—'}</span>
                   <span className="trail__title">{e.title}</span>
                   <span className="trail__mod">{worldByKey[e.kind].module}</span>
                 </Link>
@@ -102,12 +111,14 @@ function TimelineView({ corpus }: { corpus: Corpus }) {
 /* ---------- 标签星云 ---------- */
 function TagsView({ corpus }: { corpus: Corpus }) {
   const max = Math.max(1, ...corpus.tags.map((t) => t.count));
+  const untagged = corpus.entries.filter((e) => !e.tags.length).length;
   const hues = ['#ef8456', '#9fd6e0', '#ab93ff', '#e9bd5e', '#72e0b9', '#f2a7c3'];
   return (
     <div className="nebula-cloud">
       {corpus.tags.map((t, i) => (
         <Link
           key={t.name}
+          data-atlas-tag={t.name}
           to={`/atlas?tag=${encodeURIComponent(t.name)}`}
           className="nebula-cloud__tag"
           style={{ ['--w' as string]: t.count / max, ['--c' as string]: hues[i % hues.length] } as CSSProperties}
@@ -116,6 +127,11 @@ function TagsView({ corpus }: { corpus: Corpus }) {
           <sup className="mono">{t.count}</sup>
         </Link>
       ))}
+      {untagged > 0 && (
+        <Link to="/atlas?view=timeline" data-atlas-tag="" className="nebula-cloud__untagged">
+          {untagged} 条内容未标记，查看时间线
+        </Link>
+      )}
     </div>
   );
 }
@@ -129,9 +145,12 @@ function TagsView({ corpus }: { corpus: Corpus }) {
 export function AtlasPage() {
   useDocumentTitle('星图');
   const c = useCorpus();
+  const reduced = usePrefersReducedMotion();
   const [params, setParams] = useSearchParams();
-  const view = (['chart', 'timeline', 'tags'].includes(params.get('view') ?? '') ? params.get('view') : 'chart') as View;
-  const setView = (v: View) => {
+  const requested = params.get('view');
+  const view = requested === 'timeline' || requested === 'tags' ? requested : 'chart';
+  const empty = c.status === 'ready' && !c.corpus.failed.length && !c.corpus.entries.length;
+  const setView = (v: AtlasView) => {
     const n = new URLSearchParams(params);
     if (v === 'chart') n.delete('view');
     else n.set('view', v);
@@ -144,18 +163,20 @@ export function AtlasPage() {
       <header className="atlas-head">
         <p className="latin">Atlas Coelestis · 天球图</p>
         <h1 className="display atlas-head__title">星图</h1>
-        <p className="atlas-head__lead">所有写下的、读过的、保存的，都在这张图上。越靠近中心的视界，越接近此刻。</p>
+        {!empty && <p className="atlas-head__lead">{VIEW_GUIDE[view]}</p>}
         <div className="atlas-head__bar">
-          <Segmented<View>
-            label="投影方式"
-            value={view}
-            onChange={setView}
-            options={[
-              { value: 'chart', label: '星盘' },
-              { value: 'timeline', label: '轨迹' },
-              { value: 'tags', label: '星云' },
-            ]}
-          />
+          {!empty && (
+            <Segmented<AtlasView>
+              label="投影方式"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'chart', label: '星盘' },
+                { value: 'timeline', label: '轨迹' },
+                { value: 'tags', label: '星云' },
+              ]}
+            />
+          )}
           <DemoBadge />
         </div>
       </header>
@@ -168,13 +189,21 @@ export function AtlasPage() {
           <button type="button" className="text-action" onClick={c.retry}>重新加载</button>
         </p>
       )}
-      {c.status === 'ready' && !c.corpus.failed.length && !c.corpus.entries.length && <EmptyState message="星图还是空的。" />}
+      {empty && (
+        <div className="atlas-empty">
+          <EmptyState message="星图还是空的。" />
+          <div className="atlas-empty__actions">
+            <Knob to="/axioms">翻阅公理</Knob>
+            <Link className="text-action" to="/guestbook">去留言</Link>
+          </div>
+        </div>
+      )}
       {c.status === 'ready' && c.corpus.entries.length > 0 && (
-        <>
+        <AtlasProjection view={view} entries={c.corpus.entries} tag={params.get('tag')} reduced={reduced}>
           {view === 'chart' && <ChartView corpus={c.corpus} />}
           {view === 'timeline' && <TimelineView corpus={c.corpus} />}
           {view === 'tags' && <TagsView corpus={c.corpus} />}
-        </>
+        </AtlasProjection>
       )}
     </main>
   );

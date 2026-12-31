@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import * as Popover from '@radix-ui/react-popover';
 import { createPortal } from 'react-dom';
 import { copy } from '../../config/site';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -18,7 +19,6 @@ interface Props {
  */
 export function Toc({ headings }: Props) {
   const [open, setOpen] = useState(false);
-  const toggleRef = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState<string | null>(headings[0]?.id ?? null);
   const reduced = usePrefersReducedMotion();
   useBodyScrollLock(open);
@@ -28,24 +28,8 @@ export function Toc({ headings }: Props) {
     const narrow = window.matchMedia('(max-width: 1080px)');
     const close = () => setOpen(false);
     if (!narrow.matches) return close();
-    const closeOutside = (event: Event) => {
-      if (event.target instanceof Element && !event.target.closest('#nav-toc')) close();
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      close();
-      toggleRef.current?.focus({ preventScroll: true });
-    };
     narrow.addEventListener('change', close);
-    document.addEventListener('pointerdown', closeOutside);
-    document.addEventListener('focusin', closeOutside);
-    document.addEventListener('keydown', escape);
-    return () => {
-      narrow.removeEventListener('change', close);
-      document.removeEventListener('pointerdown', closeOutside);
-      document.removeEventListener('focusin', closeOutside);
-      document.removeEventListener('keydown', escape);
-    };
+    return () => narrow.removeEventListener('change', close);
   }, [open]);
 
   useEffect(() => {
@@ -73,7 +57,8 @@ export function Toc({ headings }: Props) {
     e.preventDefault();
     const el = document.getElementById(id);
     if (!el) return;
-    if (open) toggleRef.current?.focus({ preventScroll: true });
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
     el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     history.replaceState(history.state, '', `#${id}`);
     setActive(id);
@@ -99,23 +84,33 @@ export function Toc({ headings }: Props) {
         {list}
       </nav>
       {navSlot && createPortal(
-        <>
-          <button
-            type="button"
-            className="nav__tool toc__toggle"
-            ref={toggleRef}
-            aria-expanded={open}
-            aria-controls={open ? 'toc-sheet' : undefined}
-            onClick={() => setOpen((v) => !v)}
-          >
-            {copy.toc.label}
-          </button>
-          {open && (
-            <nav id="toc-sheet" className="toc__sheet" aria-label={copy.toc.label}>
-              {list}
-            </nav>
-          )}
-        </>,
+        <Popover.Root open={open} onOpenChange={setOpen} modal={false}>
+          <Popover.Trigger className="nav__tool toc__toggle">{copy.toc.label}</Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content
+              className="toc__sheet"
+              data-hue="glacier"
+              aria-label={copy.toc.label}
+              aria-modal="false"
+              align="end"
+              sideOffset={12}
+              collisionPadding={10}
+              loopFocus={false}
+              onCloseAutoFocus={(event) => {
+                // 选中章节后，下一次 Tab 应从正文继续。
+                if (document.activeElement !== document.body) event.preventDefault();
+              }}
+              onOpenAutoFocus={(event) => {
+                const sheet = event.currentTarget as HTMLElement;
+                const current = sheet.querySelector<HTMLElement>('a[aria-current]') ?? sheet.querySelector('a');
+                event.preventDefault();
+                current?.focus();
+              }}
+            >
+              <nav aria-label={copy.toc.label}>{list}</nav>
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>,
         navSlot,
       )}
     </>

@@ -207,36 +207,36 @@
 .shelf-card:is(:hover, :focus-visible) .shelf-card__title,
 .shelf-doing__item:is(:hover, :focus-visible) .shelf-doing__title { color: var(--nebula-hi); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .shelf-card .cover { transition: transform var(--dur-2) var(--ease-out); }
-  .shelf-card:hover .cover { transform: translateY(-4px); }
+  .shelf-card .cover { transition: translate var(--dur-2) var(--ease-out); }
+  .shelf-card:hover .cover { translate: 0 -4px; }
 }
 
 /* 详情抽屉 */
-.drawer { position: fixed; inset: 0; z-index: 80; }
+/* 整个遮罩负责滚动，让封面可以跨过面板边缘。 */
 .drawer__scrim {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 80;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: rgb(2 3 8 / 70%);
   backdrop-filter: blur(4px);
-  animation: fade var(--dur-2) both;
 }
 .drawer__panel {
-  position: absolute;
-  inset: 0 0 0 auto;
+  position: relative;
+  margin-left: auto;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 12px;
   width: min(460px, 100%);
   padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(20px, 5vw, 36px) calc(40px + env(safe-area-inset-bottom, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
   overflow-wrap: anywhere;
   background: radial-gradient(90% 440px at 50% 0%, color-mix(in srgb, var(--c) 13%, transparent), transparent), var(--abyss);
   border-left: 1px solid var(--line-2);
   box-shadow: -30px 0 80px rgb(0 0 0 / 60%);
-  animation: drawer-in var(--dur-2) var(--ease-out) both;
 }
-@keyframes drawer-in { from { transform: translateX(100%); } }
 .drawer__panel > * { flex-shrink: 0; }
 .drawer__close {
   position: sticky;

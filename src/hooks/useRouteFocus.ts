@@ -35,7 +35,8 @@ export function useRouteFocus(enabled: boolean): void {
     const tick = () => {
       const main = document.querySelector<HTMLElement>('.route main[tabindex="-1"]');
       if (main) {
-        main.focus({ preventScroll: true });
+        // 深链接可能已把焦点交给正文内的指定目标（如公理牌）。
+        if (!main.contains(document.activeElement)) main.focus({ preventScroll: true });
         return;
       }
       if (performance.now() - start < WAIT_MS) raf = requestAnimationFrame(tick);

@@ -47,7 +47,7 @@ src/
   content/      数据层：api.ts（/api/public 客户端）、loader.ts（official/demo 切换）、corpus.ts、cache.ts
   pages/        12 个页面（首页、五组列表与详情、星图、公理、404）
   components/   home（星系仪）、reading（正文渲染）、layout、list、files、shelf、guestbook、atlas、sky、ui、welcome
-  hooks/        16 个：useCorpus / useListQuery / useReadingProgress / useFocusTrap / useMoonPhase / usePrefersReducedMotion …
+  hooks/        16 个：useCorpus / useListQuery / useReadingProgress / useBodyScrollLock / useMoonPhase / usePrefersReducedMotion …
   lib/          纯逻辑：armillary（轨道计算）、galaxy、coreGlow、readingTime、listFilter、siteUrl、links …
   config/       site.ts（站名、导航、文案）、worlds.ts（五个天体）、axioms.ts（七条公理）
   styles/       tokens.css（颜色/字体/间距令牌）、fonts.css、layout.css
@@ -111,7 +111,8 @@ VITE_SITE_URL=https://entroaxiom.com npm run build   # 产物在 dist/
 
 ## 可访问性与动效
 
-- 弹层用 `useFocusTrap` + `inertBackground`（背景 `inert`，遮罩不参与），`Esc` 统一走同一个 hook；有跳转到正文的 SkipLink。
+- 欢迎页、检索、图片灯箱和书影音抽屉使用 Radix Dialog，移动菜单和目录使用非模态 Radix Popover。目录跳转后焦点落到所选章节，SkipLink 可以跳到正文。
+- 书影音、笔记页面按需加载 Motion，处理共享封面与筛选排序后的列表位置变化。详见[前台界面优化计划与验收](docs/UI-OPTIMIZATION.md)。
 - 系统开启「减少动态效果」时，星系与星核只画静态一帧，动画与视差全部关闭。
 - 欢迎层是进入站点的一次性过渡：放行后才会让 `.stage` 从 `inert` 中解除，键盘与读屏用户不会被困在背景里。
 

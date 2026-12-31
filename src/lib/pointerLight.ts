@@ -12,7 +12,7 @@ export function installPointerLight(): () => void {
   let raf = 0;
   let ev: PointerEvent | null = null;
   let active: HTMLElement | null = null;
-  let box: { el: HTMLElement; left: number; top: number } | null = null;
+  let box: { el: HTMLElement; rect: DOMRect } | null = null;
 
   /** 悬浮目标或页面位置变了，缓存的矩形就作废 */
   const invalidate = () => {
@@ -27,11 +27,17 @@ export function installPointerLight(): () => void {
     active = target;
     if (!target) return;
     if (!box || box.el !== target) {
-      const r = target.getBoundingClientRect();
-      box = { el: target, left: r.left, top: r.top };
+      box = { el: target, rect: target.getBoundingClientRect() };
     }
-    target.style.setProperty('--lx', `${ev.clientX - box.left}px`);
-    target.style.setProperty('--ly', `${ev.clientY - box.top}px`);
+    const { left, top, width, height } = box.rect;
+    const x = ev.clientX - left;
+    const y = ev.clientY - top;
+    target.style.setProperty('--lx', x + 'px');
+    target.style.setProperty('--ly', y + 'px');
+    if (target.hasAttribute('data-tilt') && width && height) {
+      target.style.setProperty('--tilt-x', (0.5 - y / height) * 9 + 'deg');
+      target.style.setProperty('--tilt-y', (x / width - 0.5) * 14 + 'deg');
+    }
     target.style.setProperty('--lo', '1');
   };
 

@@ -43,6 +43,7 @@ export function OrbitDock({ open, onToggle }: Props) {
             type="button"
             className="dock__item menu-toggle"
             onClick={onToggle}
+            aria-haspopup="dialog"
             aria-expanded={open}
             aria-controls={open ? 'mobile-menu' : undefined}
           >

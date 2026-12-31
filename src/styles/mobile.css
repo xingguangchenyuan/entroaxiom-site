@@ -306,12 +306,13 @@
     display: contents;
   }
 
+  .oracle__deck {
+    width: 100%;
+  }
+
   .oracle__card {
-    grid-row: 1 / span 3;
-    width: 112px;
-    padding: 14px 6px;
-    gap: 4px;
-    align-self: start;
+    padding: 26px 12px 18px;
+    gap: 8px;
   }
 
   .oracle__numeral {
@@ -321,9 +322,7 @@
   }
 
   .oracle__arcana {
-    bottom: 9px;
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
+    display: none;
   }
 
   .oracle__title {
@@ -334,11 +333,10 @@
   .oracle__gloss {
     font-size: 0.75rem;
     line-height: 1.4;
-    opacity: 0.75;
   }
 
   .oracle__side .home-kicker {
-    margin: 0;
+    margin: 0 0 8px;
     font-size: 0.75rem;
     letter-spacing: 0.2em;
   }
@@ -354,7 +352,7 @@
     grid-column: 1 / -1;
     justify-content: flex-start;
     flex-wrap: wrap;
-    gap: 0 18px;
+    gap: 0 14px;
     margin-top: 8px;
     padding-top: 6px;
     border-top: 1px solid var(--line);
@@ -754,19 +752,11 @@
   }
 
   ol.tarot-spread {
-    display: flex;
-    flex-wrap: nowrap;
-    /* 桌面版这排牌是居中的（七张正好铺满一条）；手机上它变成横向滚动条，
-       居中对齐会让内容从左边溢出到视口外——而且滚不回去，前几张牌永远看不到。
-       这里必须靠左。 */
     justify-content: flex-start;
     gap: 12px;
-    max-width: none;
-    margin: 0 calc(var(--gutter) * -1);
+    margin-top: 0;
     padding: 4px var(--gutter) 14px;
-    overflow-x: auto;
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--gutter);
   }
 
   .tarot-slot {
@@ -925,10 +915,6 @@
 @media (max-width: 380px) {
   .oracle {
     grid-template-columns: 96px minmax(0, 1fr);
-  }
-
-  .oracle__card {
-    width: 96px;
   }
 
   .mod-head {

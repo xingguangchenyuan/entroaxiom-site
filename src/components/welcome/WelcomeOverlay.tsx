@@ -6,15 +6,14 @@ import { Armillary } from './Armillary';
 import { pulseSky, setSkyMode, useSkyMode } from '../sky/skyStore';
 
 interface Props {
-  /** 点「进入视界」/Enter/Esc 时立刻调用：首页在欢迎层淡出的同时于底下浮现（交叉溶解） */
+  /** 点「越过视界」/Enter/Esc 时立刻调用 */
   onEnter: () => void;
   /** 淡出动画播完、欢迎层该卸载时调用 */
   onExited?: () => void;
 }
 
-/** 离场动画时长：与 welcome.css 中 .welcome.is-leaving 的时长保持一致 */
-/** 离场总时长：欢迎层淡去 0.55s → 首页延迟 0.5s 接力浮现 0.6s，约 1.15s 后卸载 */
-const FADE_MS = 1150;
+/** 与 layout.css 的 stage-reveal 延迟和时长之和一致。 */
+const FADE_MS = 600;
 
 /**
  * 欢迎页：一台三维浑天仪悬在星海中央（见 Armillary.tsx）。
@@ -32,7 +31,6 @@ export function WelcomeOverlay({ onEnter, onExited }: Props) {
     setLeaving(true);
     pulseSky();
     setSkyMode('home');
-    // 首页立刻在欢迎层底下就位：淡出与浮现同时进行，交叉溶解而不是先消失再跳变
     onEnter();
     if (reduced) {
       onExited?.();
@@ -65,7 +63,15 @@ export function WelcomeOverlay({ onEnter, onExited }: Props) {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Content asChild onInteractOutside={(e) => e.preventDefault()}>
+        <Dialog.Content
+          asChild
+          onInteractOutside={(e) => e.preventDefault()}
+          onCloseAutoFocus={(event) => {
+            if (!leavingRef.current) return;
+            event.preventDefault();
+            document.getElementById('main')?.focus({ preventScroll: true });
+          }}
+        >
           <div className={`welcome${leaving ? ' is-leaving' : ''}`}>
       <div className="welcome__sphere">
         <Armillary />
@@ -76,7 +82,7 @@ export function WelcomeOverlay({ onEnter, onExited }: Props) {
         <Dialog.Title asChild>
           <h1 className="welcome__title display" aria-label={welcomeCopy.title}>
             {chars.map((c, i) => (
-              <span key={i} className="welcome__char" aria-hidden="true" style={{ ['--d' as string]: `${0.25 + i * 0.09}s` }}>
+              <span key={i} className="welcome__char" aria-hidden="true" style={{ ['--d' as string]: i * 24 + 'ms' }}>
                 {c}
               </span>
             ))}

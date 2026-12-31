@@ -1,21 +1,15 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { loadCorpus } from '../content/corpus';
+import { driftTarget } from '../lib/exploration';
 
-/** 漂流：随机去往一篇公开内容（不会回到当前页）。没有内容或加载失败时落到星图 */
+/** 暂无公开内容时随机翻开一张公理，加载失败时由星图提供重试。 */
 export function useDrift(): () => void {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   return useCallback(() => {
     loadCorpus()
-      .then((c) => {
-        const pool = c.entries.filter((e) => e.to !== pathname);
-        if (pool.length === 0) {
-          navigate('/atlas');
-          return;
-        }
-        navigate(pool[Math.floor(Math.random() * pool.length)].to);
-      })
+      .then((corpus) => navigate(driftTarget(corpus, pathname, search)))
       .catch(() => navigate('/atlas'));
-  }, [navigate, pathname]);
+  }, [navigate, pathname, search]);
 }

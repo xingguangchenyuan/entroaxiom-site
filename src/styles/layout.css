@@ -33,9 +33,9 @@ body[data-view='content'] .sky__grain {
 /* ---------- 舞台 ---------- */
 .stage { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; max-width: 100vw; }
 .stage[inert] { visibility: hidden; }
-/* 欢迎层先淡去，舞台再接力浮现：延迟 0.5s，避免两边同时半透明时文字互相穿透
+/* 欢迎层先淡去，舞台再接力浮现，避免两边同时半透明时文字互相穿透
    只动透明度（transform 会把 fixed 顶栏拽进层内） */
-.stage.is-revealing { animation: stage-reveal 0.6s var(--ease-out) 0.5s both; }
+.stage.is-revealing { animation: stage-reveal 0.32s var(--ease-out) 0.28s both; }
 @keyframes stage-reveal { from { opacity: 0; } }
 main { flex: 1; }
 /* 动画结束后释放叠放上下文，让抽屉、灯箱和阅读进度条能覆盖固定导航。 */
@@ -148,8 +148,8 @@ main { flex: 1; }
 
 /* ---------- 移动菜单 ---------- */
 .mobile-menu {
-  position: absolute; left: var(--gutter); right: var(--gutter); top: calc(100% + 4px);
-  max-height: calc(100dvh - var(--nav-h) - 16px - env(safe-area-inset-bottom, 0px));
+  z-index: 36; width: calc(100vw - 2 * var(--gutter));
+  max-height: min(var(--radix-popover-content-available-height), calc(100dvh - var(--nav-h) - 16px - env(safe-area-inset-bottom, 0px)));
   overflow-y: auto; overscroll-behavior: contain;
   padding: 14px; border-radius: var(--r-md);
   background: rgba(8, 10, 22, 0.92);
@@ -213,8 +213,7 @@ main { flex: 1; }
   .nav__tool { width: 44px; padding: 0; }
   .nav__tool svg { width: 20px; height: 20px; }
   .mobile-menu {
-    left: max(10px, env(safe-area-inset-left, 0px));
-    right: max(10px, env(safe-area-inset-right, 0px));
+    width: calc(100vw - 2 * max(10px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
     max-height: calc(100svh - var(--nav-h) - var(--dock-h) - 12px);
     max-height: calc(100dvh - var(--nav-h) - var(--dock-h) - 12px);
     box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3);
@@ -282,16 +281,21 @@ main { flex: 1; }
 @media (max-width: 860px) { .footer__inner { grid-template-columns: 1fr; gap: 28px; } }
 
 /* ---------- 命令面板 ---------- */
-.palette { position: fixed; inset: 0; z-index: 80; display: grid; justify-items: center; align-items: start; padding: 12vh var(--gutter) 0; }
-.palette__scrim { position: absolute; inset: 0; background: rgba(2, 3, 8, 0.66); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade 0.3s both; }
+.palette {
+  position: fixed; inset: 0; z-index: 80; display: grid; justify-items: center; align-items: start; padding: 12vh var(--gutter) 0;
+  background: rgba(2, 3, 8, 0.66); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade var(--dur-1) both;
+}
 @keyframes fade { from { opacity: 0; } }
 .palette__box {
   position: relative; width: min(640px, 100%);
   padding: 12px; border-radius: var(--r-lg);
   background: rgba(10, 12, 26, 0.94);
-  animation: menu-in 0.35s var(--ease-out) both;
+  animation: menu-in var(--dur-1) var(--ease-out) both;
 }
-.palette__slot { border-radius: var(--r-md); }
+.palette__slot { border-radius: var(--r-md); padding-right: 6px; }
+.palette__close { display: grid; place-items: center; min-width: 44px; min-height: 44px; color: var(--dust); border-radius: var(--r-sm); }
+.palette__close svg { display: none; }
+@media (max-width: 860px) { .palette__close svg { display: block; } }
 .palette__esc { font-family: var(--font-mono); font-size: 0.75rem; color: var(--dust); padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); }
 .palette__list { list-style: none; margin: 10px 0 0; padding: 0; max-height: min(56vh, 460px); overflow: auto; }
 .palette__group { padding: 12px 10px 6px; font-family: var(--font-latin); font-size: 0.75rem; letter-spacing: 0.2em; color: var(--ash); text-transform: uppercase; }

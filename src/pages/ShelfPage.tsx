@@ -1,5 +1,6 @@
-import { useMemo, type CSSProperties } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { motion, type Transition } from 'motion/react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { listShelf, peekShelf } from '../content/loader';
 import type { ShelfItem, ShelfKind, ShelfStatus } from '../content/types';
 import { SHELF_KIND, SHELF_STATUS } from '../config/shelf';
@@ -7,6 +8,7 @@ import { copy } from '../config/site';
 import { worldByKey } from '../config/worlds';
 import { useAsync } from '../hooks/useAsync';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import { ModuleHeader } from '../components/list/ModuleHeader';
 import { DemoBadge } from '../components/list/DemoBadge';
 import { Stars } from '../components/shelf/Stars';
@@ -19,6 +21,7 @@ import { NoResults } from '../components/state/NoResults';
 type KindFilter = 'all' | ShelfKind;
 type StatusFilter = 'all' | ShelfStatus;
 const EMPTY_SHELF: ShelfItem[] = [];
+const reorder: Transition = { duration: 0.28, ease: [0.22, 1, 0.36, 1] };
 
 /**
  * 书影音：气态巨星的光环。
@@ -29,16 +32,54 @@ export function ShelfPage() {
   const world = worldByKey.shelf;
   useDocumentTitle(world.module);
   const state = useAsync(() => listShelf(), [], peekShelf);
+  const reduced = usePrefersReducedMotion();
+  const page = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const closing = useRef(false);
+  const location = useLocation();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const kind = (params.get('kind') as KindFilter) || 'all';
-  const status = (params.get('status') as StatusFilter) || 'all';
+  const requestedKind = params.get('kind');
+  const requestedStatus = params.get('status');
+  const kind: KindFilter = requestedKind === 'book' || requestedKind === 'film' || requestedKind === 'music' ? requestedKind : 'all';
+  const status: StatusFilter = requestedStatus === 'done' || requestedStatus === 'doing' || requestedStatus === 'want' ? requestedStatus : 'all';
   const openId = params.get('item');
 
-  const set = (k: string, v: string | null) => {
+  const setFilter = (k: 'kind' | 'status', v: KindFilter | StatusFilter) => {
     const next = new URLSearchParams(params);
-    if (v == null || v === 'all') next.delete(k);
+    if (v === 'all') next.delete(k);
     else next.set(k, v);
-    setParams(next, { replace: k !== 'item' });
+    setParams(next, { replace: true });
+  };
+
+  const openItem = (id: string, source: HTMLButtonElement) => {
+    trigger.current = source;
+    const next = new URLSearchParams(params);
+    next.set('item', id);
+    setParams(next, { state: { shelfItem: id } });
+  };
+
+  useEffect(() => {
+    closing.current = false;
+  }, [openId]);
+
+  // 本页打开的详情退回原历史记录；直接访问分享链接时留在当前筛选结果中。
+  const closeItem = () => {
+    if (!openId || closing.current) return;
+    closing.current = true;
+    if (location.state?.shelfItem === openId) {
+      navigate(-1);
+      return;
+    }
+    const next = new URLSearchParams(params);
+    next.delete('item');
+    setParams(next, { replace: true });
+  };
+
+  const restoreFocus = () => {
+    const target = trigger.current?.isConnected ? trigger.current : page.current;
+    trigger.current = null;
+    target?.focus({ preventScroll: true });
   };
 
   const all = state.status === 'ready' ? state.data : EMPTY_SHELF;
@@ -60,14 +101,14 @@ export function ShelfPage() {
   }, [all]);
 
   return (
-    <main id="main" className="page" tabIndex={-1} data-hue={world.hue}>
+    <main id="main" className="page" tabIndex={-1} data-hue={world.hue} ref={page}>
       <ModuleHeader world={world} total={state.status === 'ready' ? all.length : undefined} unit="件">
         <DemoBadge />
       </ModuleHeader>
 
       <div className="shelf-bar">
         <div className="shelf-kinds" role="group" aria-label="按类型">
-          <button type="button" className="shelf-kind" aria-pressed={kind === 'all'} onClick={() => set('kind', 'all')}>
+          <button type="button" className="shelf-kind" aria-pressed={kind === 'all'} onClick={() => setFilter('kind', 'all')}>
             <span className="latin">Omnia</span> 全部 <span className="chip__n">{all.length}</span>
           </button>
           {(Object.keys(SHELF_KIND) as ShelfKind[]).map((k) => (
@@ -76,7 +117,7 @@ export function ShelfPage() {
               type="button"
               className="shelf-kind"
               aria-pressed={kind === k}
-              onClick={() => set('kind', k)}
+              onClick={() => setFilter('kind', k)}
               style={{ ['--c' as string]: SHELF_KIND[k].color } as CSSProperties}
             >
               <KindIcon kind={k} /> <span className="latin">{SHELF_KIND[k].latin}</span> {SHELF_KIND[k].label}
@@ -87,7 +128,7 @@ export function ShelfPage() {
         <Segmented<StatusFilter>
           label="按状态"
           value={status}
-          onChange={(v) => set('status', v)}
+          onChange={(v) => setFilter('status', v)}
           options={[
             { value: 'all', label: '全部' },
             { value: 'done', label: SHELF_STATUS.done },
@@ -107,11 +148,16 @@ export function ShelfPage() {
           <h2 className="shelf-doing__k display">
             航行中 <span className="latin" aria-hidden="true">In Itinere</span>
           </h2>
-          <ul role="list">
+          <motion.ul role="list" layoutScroll>
             {doing.map((item) => (
-              <li key={item.id}>
-                <button type="button" className="shelf-doing__item" onClick={() => set('item', item.id)}>
-                  <Cover item={item} />
+              <motion.li key={item.id} layout={reduced ? false : 'position'} layoutDependency={shown} transition={reorder}>
+                <button
+                  type="button"
+                  className="shelf-doing__item"
+                  aria-haspopup="dialog"
+                  onClick={(event) => openItem(item.id, event.currentTarget)}
+                >
+                  <Cover item={item} reduced={reduced} />
                   <span className="shelf-doing__info">
                     <span className="sr-only">{SHELF_KIND[item.kind].label}</span>
                     <span className="shelf-doing__title display">{item.title}</span>
@@ -119,24 +165,25 @@ export function ShelfPage() {
                     {item.quote && <span className="shelf-doing__quote">“{item.quote}”</span>}
                   </span>
                 </button>
-              </li>
+              </motion.li>
             ))}
-          </ul>
+          </motion.ul>
         </section>
       )}
 
       {rest.length > 0 && (
         <ul className="shelf-wall" role="list" aria-label="书影音收藏">
           {rest.map((item) => (
-            <li key={item.id}>
+            <motion.li key={item.id} layout={reduced ? false : 'position'} layoutDependency={shown} transition={reorder}>
               <button
                 type="button"
                 className="shelf-card"
-                onClick={() => set('item', item.id)}
+                aria-haspopup="dialog"
+                onClick={(event) => openItem(item.id, event.currentTarget)}
                 style={{ ['--c' as string]: SHELF_KIND[item.kind].color } as CSSProperties}
               >
                 <span className="shelf-card__art">
-                  <Cover item={item} />
+                  <Cover item={item} reduced={reduced} />
                 </span>
                 <span className="shelf-card__body">
                   <span className="shelf-card__title display">{item.title}</span>
@@ -153,12 +200,12 @@ export function ShelfPage() {
                   </span>
                 </span>
               </button>
-            </li>
+            </motion.li>
           ))}
         </ul>
       )}
 
-      {open && <ShelfDrawer item={open} onClose={() => set('item', null)} />}
+      <ShelfDrawer item={open} reduced={reduced} onClose={closeItem} onRestoreFocus={restoreFocus} />
     </main>
   );
 }

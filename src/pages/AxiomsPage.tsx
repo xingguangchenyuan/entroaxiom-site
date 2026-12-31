@@ -1,10 +1,11 @@
-import { useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { axioms, closing, horizon, preface, type Axiom } from '../config/axioms';
 import { useCorpus } from '../hooks/useCorpus';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Knob } from '../components/ui/Knob';
 import { IconArrow } from '../components/ui/Icons';
+import { emptyContentPaths } from '../lib/exploration';
 
 /** 牌面符号：纯 SVG 线描 */
 function Glyph({ g }: { g: Axiom['glyph'] }) {
@@ -63,28 +64,73 @@ function Glyph({ g }: { g: Axiom['glyph'] }) {
   );
 }
 
-function Tarot({ a, i }: { a: Axiom; i: number }) {
-  const [flipped, setFlipped] = useState(false);
+function Tarot({ a, i, empty }: { a: Axiom; i: number; empty: ReadonlySet<string> }) {
+  const [params, setParams] = useSearchParams();
+  const linked = params.get('card') === a.numeral;
+  const [opened, setOpened] = useState(false);
+  const flipped = linked || opened;
+  const front = useRef<HTMLButtonElement>(null);
+  const back = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (flipped && back.current) {
+      const face = back.current;
+      face.scrollTop = 0;
+      face.focus({ preventScroll: true });
+      face.scrollIntoView({ block: 'nearest', inline: linked ? 'center' : 'nearest' });
+    } else if (restoreFocus.current) {
+      front.current?.focus({ preventScroll: true });
+    }
+    restoreFocus.current = false;
+  }, [flipped, linked]);
+
+  function close() {
+    restoreFocus.current = true;
+    setOpened(false);
+    if (linked) {
+      const next = new URLSearchParams(params);
+      next.delete('card');
+      setParams(next, { replace: true });
+    }
+  }
+
   return (
-    <li className="tarot-slot" style={{ ['--i' as string]: i, ['--c' as string]: a.color } as CSSProperties}>
+    <li className="tarot-slot lit" data-tilt="" style={{ '--i': i, '--c': a.color } as CSSProperties}>
       <div className={`tarot${flipped ? ' is-flipped' : ''}`}>
-        <button type="button" className="tarot__face tarot__front" onClick={() => setFlipped(true)} aria-label={`第 ${a.numeral} 张牌：${a.arcana}，点击翻开`} aria-hidden={flipped} tabIndex={flipped ? -1 : 0}>
+        <button
+          type="button"
+          ref={front}
+          className="tarot__face tarot__front"
+          onClick={() => setOpened(true)}
+          aria-label={`第 ${a.numeral} 张牌：${a.arcana}，翻开`}
+          aria-hidden={flipped}
+          disabled={flipped}
+        >
           <span className="tarot__num latin">{a.numeral}</span>
           <Glyph g={a.glyph} />
           <span className="tarot__arcana latin">{a.arcana}</span>
         </button>
-        <div className="tarot__face tarot__back" aria-hidden={!flipped}>
+        <div
+          className="tarot__face tarot__back"
+          ref={back}
+          role="group"
+          aria-label={a.title}
+          aria-hidden={!flipped}
+          tabIndex={-1}
+          onKeyDown={(event) => { if (event.key === 'Escape') close(); }}
+        >
           <span className="tarot__num latin">{a.numeral}</span>
           <h2 className="tarot__title display">{a.title}</h2>
           <p className="tarot__body">{a.body}</p>
           <p className="tarot__gloss">「{a.gloss}」</p>
           <div className="tarot__foot">
-            {a.to && (
+            {a.to && !empty.has(a.to) && (
               <Link to={a.to} className="text-action" tabIndex={flipped ? 0 : -1}>
                 {a.toLabel} <IconArrow size={13} />
               </Link>
             )}
-            <button type="button" className="text-action tarot__reflip" onClick={() => setFlipped(false)} tabIndex={flipped ? 0 : -1}>
+            <button type="button" className="text-action tarot__reflip" onClick={close} tabIndex={flipped ? 0 : -1}>
               合上
             </button>
           </div>
@@ -99,6 +145,7 @@ export function AxiomsPage() {
   useDocumentTitle('公理');
   const c = useCorpus();
   const total = c.status === 'ready' ? c.corpus.entries.length : null;
+  const empty = emptyContentPaths(c.status === 'ready' ? c.corpus : null);
   return (
     <main id="main" className="page page--wide axioms" tabIndex={-1} data-hue="sol">
       <header className="axioms__head">
@@ -112,7 +159,7 @@ export function AxiomsPage() {
       <p className="tarot-hint only-mob" aria-hidden="true">左右滑动 · 七张牌依次展开</p>
       <ol className="tarot-spread" role="list">
         {axioms.map((a, i) => (
-          <Tarot key={a.numeral} a={a} i={i} />
+          <Tarot key={a.numeral} a={a} i={i} empty={empty} />
         ))}
       </ol>
 
@@ -132,7 +179,7 @@ export function AxiomsPage() {
 
       <p className="axioms__closing display">{closing}</p>
       <div className="axioms__cta">
-        <Knob to="/atlas">走进星图</Knob>
+        {empty.has('/atlas') ? <Knob to="/guestbook">去留言</Knob> : <Knob to="/atlas">走进星图</Knob>}
         <Knob to="/" tone="dark">回到星仪</Knob>
       </div>
     </main>

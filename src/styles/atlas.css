@@ -32,6 +32,30 @@
 .atlas-head__lead { grid-area: lead; color: var(--dust); margin: 12px 0 0; line-height: 1.8; max-width: 52ch; }
 .atlas-head__bar { grid-area: bar; display: flex; gap: 14px; justify-content: flex-end; align-items: center; flex-wrap: wrap; padding-bottom: 4px; }
 
+.atlas-empty .state-empty { padding-bottom: 24px; }
+.atlas-empty__actions { display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap; }
+
+/* 星点以视口坐标移动。新投影始终可操作，动画层只负责绘制。 */
+.atlas-flight {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.atlas-flight:empty { display: none; }
+.atlas-flight span {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+[data-atlas-entry][data-arriving] { visibility: hidden; }
+
 .atlas-legend { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
 .atlas-legend__item {
   display: inline-flex;
@@ -57,7 +81,7 @@
   gap: 24px;
   align-items: start;
 }
-@media (max-width: 960px) { .chart { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .chart { grid-template-columns: minmax(0, 1fr); } }
 /* 星盘吃满展板宽度（原来卡在 760px，右半边一直空着）：星座的连线和铭文才有地方站 */
 .chart__svg { width: 100%; margin: 0 auto; display: block; overflow: visible; }
 .chart__ring { fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-dasharray: 2 6; }
@@ -74,8 +98,9 @@
 .chart__star:hover .chart__halo,
 .chart__star:focus-visible .chart__halo,
 .chart__star.is-lit .chart__halo { opacity: 0.35; }
-.chart__star:focus-visible .chart__dot { stroke: #fff; stroke-width: 2; }
-.chart.is-focused .chart__star:not(.is-lit) { opacity: 0.25; }
+.chart__star:focus-visible .chart__dot { stroke: #fff; stroke-width: 2; visibility: visible; }
+.chart__star:focus-visible .chart__halo { stroke: #fff; stroke-width: 3; opacity: 0.75; }
+.chart.is-focused .chart__star:not(.is-lit, :focus-visible) { opacity: 0.25; }
 .chart__star .chart__dot { animation: twinkle 4s ease-in-out infinite; }
 .chart__star:nth-child(3n) .chart__dot { animation-delay: -1.3s; }
 .chart__star:nth-child(3n + 1) .chart__dot { animation-delay: -2.6s; }
@@ -90,19 +115,37 @@
   background: rgba(6, 7, 14, 0.78);
   backdrop-filter: blur(10px);
   min-height: 180px;
+  overflow-wrap: anywhere;
 }
-.chart__card .latin { font-size: var(--t-xs); margin: 0 0 8px; }
-.chart__card-title { font-family: var(--font-display); font-size: var(--t-lg); margin: 0 0 8px; }
+.chart__card-meta { display: flex; justify-content: space-between; font-size: var(--t-sm); margin-bottom: 8px; }
+.chart__card-meta time { color: var(--dust); }
+.chart__card-title {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  margin: 0 0 8px;
+  scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+.chart__card-title a { text-decoration: underline; text-decoration-color: var(--line-3); text-underline-offset: 4px; }
+.chart__card-title a:hover { color: var(--hue-hi); }
 .chart__card-sum { color: var(--dust); font-size: var(--t-sm); line-height: 1.7; margin: 0 0 12px; }
-.chart__card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-.chart__card-tags .tag { cursor: pointer; font: inherit; font-size: var(--t-xs); }
+.chart__card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.chart__card-tags .tag { cursor: pointer; font: inherit; font-size: var(--t-xs); max-width: 100%; }
+.chart__card-tags .tag:focus-visible, .atlas-constellations .chip:focus-visible { outline: 2px solid var(--hue-hi); outline-offset: 2px; }
 .chart__card-list { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
 .chart__card-list a { color: var(--bone); text-decoration: none; border-left: 2px solid var(--c); padding-left: 10px; display: block; font-size: var(--t-sm); }
 .chart__card-list a:hover { color: #fff; }
 .chart__hint { color: var(--dust); line-height: 1.8; font-size: var(--t-sm); margin: 0; }
+@media (min-width: 961px) {
+  .chart__card { max-height: calc(100dvh - var(--nav-h) - 48px); overflow: auto; }
+}
+@media (max-width: 960px) {
+  .chart__card { position: static; }
+  .chart__card-list a { display: flex; align-items: center; min-height: 44px; }
+}
 
 .atlas-constellations { margin-top: 26px; text-align: center; }
-.atlas-constellations .latin { font-size: var(--t-xs); color: var(--dust); }
+.atlas-constellations__title { font-size: var(--t-sm); color: var(--dust); }
+.atlas-constellations .chip { max-width: 100%; overflow-wrap: anywhere; }
 .atlas-constellations__row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
 
 /* ---------- 轨迹 ---------- */
@@ -123,6 +166,7 @@
   transition: background var(--dur-2);
 }
 .trail__item:hover { background: color-mix(in srgb, var(--c) 8%, transparent); }
+.trail__title { overflow-wrap: anywhere; }
 .trail__dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); border: 2px solid var(--void); }
 .trail__mod { font-size: var(--t-xs); color: var(--c); }
 
@@ -140,6 +184,8 @@
   background: radial-gradient(closest-side, rgba(171, 147, 255, 0.1), transparent);
 }
 .nebula-cloud__tag {
+  overflow-wrap: anywhere;
+  max-width: 100%;
   font-family: var(--font-display);
   font-size: calc(0.95rem + var(--w) * 1.6rem);
   color: color-mix(in srgb, var(--c) calc(50% + var(--w) * 50%), var(--dust));
@@ -149,3 +195,5 @@
 }
 .nebula-cloud__tag:hover { transform: scale(1.12); text-shadow: 0 0 18px var(--c); opacity: 1; }
 .nebula-cloud__tag sup { font-size: 0.5em; color: var(--ash); margin-left: 2px; }
+.nebula-cloud__untagged { flex-basis: 100%; text-align: center; color: var(--dust); text-decoration: underline; text-underline-offset: 4px; }
+.nebula-cloud__untagged:hover { color: var(--bone); }

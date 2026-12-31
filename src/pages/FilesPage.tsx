@@ -102,7 +102,7 @@ export function FilesPage() {
               options={[
                 { value: 'recent', label: '最近' },
                 { value: 'title', label: '名称' },
-                { value: 'size', label: '质量' },
+                { value: 'size', label: '大小' },
               ]}
             />
           </div>

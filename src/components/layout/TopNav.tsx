@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import * as Popover from '@radix-ui/react-popover';
 import { Link, useLocation } from 'react-router-dom';
 import { isNavActive, navItems, SITE_NAME, copy } from '../../config/site';
 import { useDrift } from '../../hooks/useDrift';
@@ -75,7 +76,7 @@ export function TopNav() {
   useEffect(close, [pathname, close]);
 
   return (
-    <>
+    <Popover.Root open={open} onOpenChange={setOpen} modal={false}>
       <header className={`nav${condensed ? ' is-condensed' : ''}${hidden ? ' is-reading-hidden' : ''}`}>
         <div className="nav__bar">
           <Link to="/" className="nav__brand" aria-label={`${SITE_NAME} 首页`}>
@@ -112,21 +113,19 @@ export function TopNav() {
               <IconDrift size={18} />
             </button>
             <AccountButton />
-            <button
-              type="button"
+            <Popover.Trigger
               className="nav__tool nav__menu-toggle menu-toggle"
-              aria-expanded={open}
               aria-controls={open ? 'mobile-menu' : undefined}
               aria-label={open ? copy.menu.close : copy.menu.open}
-              onClick={toggle}
             >
               {open ? <IconClose size={18} /> : <IconMenu size={18} />}
-            </button>
+            </Popover.Trigger>
           </div>
         </div>
-        <MobileMenu open={open} onClose={close} onSearch={palette.open} onDrift={drift} />
+        <Popover.Anchor />
       </header>
+      <MobileMenu open={open} onClose={close} onSearch={palette.open} onDrift={drift} />
       <OrbitDock open={open} onToggle={toggle} />
-    </>
+    </Popover.Root>
   );
 }

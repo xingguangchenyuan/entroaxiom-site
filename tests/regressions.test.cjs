@@ -573,10 +573,35 @@ test('a11y: 样式里不再有小于 11px 的字号（星系标签 11px 除外�
   assert.deepEqual(offenders, []);
 });
 
-test('a11y: 弹层焦点陷阱会 inert 背景；移动菜单显式关闭它；命令面板输入框有名字', () => {
-  assert.match(read('src/hooks/useFocusTrap.ts'), /inertBackground/);
-  assert.match(read('src/components/layout/MobileMenu.tsx'), /modal:\s*false/);
+test('a11y: 减少动态效果时取消入场等待并跳过指针倾斜监听', () => {
+  // 只缩短动画时长会让延迟入场的条目继续隐形。
+  const css = read('src/styles/base.css');
+  const reduced = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]+/)[0];
+  assert.match(reduced, /animation-delay:\s*0s\s*!important/);
+  assert.match(reduced, /transition-delay:\s*0s\s*!important/);
+
+  const win = {
+    matchMedia: (query) => ({ matches: query === '(prefers-reduced-motion: reduce)' }),
+    addEventListener: () => assert.fail('开启减少动态效果时不应注册指针监听'),
+  };
+  const { installPointerLight } = runtime(undefined, win)('./lib/pointerLight');
+  const dispose = installPointerLight();
+  dispose();
+});
+
+test('a11y: 移动菜单和目录保留非模态导航，命令面板维持组合框语义', () => {
+  const toc = read('src/components/reading/Toc.tsx');
+  for (const root of [read('src/components/layout/TopNav.tsx'), toc]) {
+    assert.match(root, /<Popover\.Root[^>]*modal=\{false\}/);
+    assert.match(root, /<Popover\.Trigger/);
+  }
+  for (const panel of [read('src/components/layout/MobileMenu.tsx'), toc]) {
+    assert.match(panel, /<Popover\.Content[^>]*aria-modal="false"/);
+    assert.match(panel, /loopFocus=\{false\}/);
+  }
   const palette = read('src/components/layout/CommandPalette.tsx');
+  assert.match(palette, /role="combobox"/);
+  assert.match(palette, /aria-activedescendant=/);
   assert.match(palette, /aria-label="搜索站内内容"/);
   assert.doesNotMatch(palette, /aria-expanded="true"/);
 });
@@ -612,16 +637,21 @@ test('清理: 遗留调试开关与空函数已移除，源码不再引用不存
   assert.deepEqual(bad, []);
 });
 
-test('弹层: 遮罩带 data-overlay-scrim 不被 inert；Esc 统一走 useFocusTrap 的 onEscape', () => {
-  assert.match(read('src/lib/inertBackground.ts'), /data-overlay-scrim/);
-  assert.match(read('src/components/layout/CommandPalette.tsx'), /palette__scrim" data-overlay-scrim/);
-  assert.match(read('src/components/shelf/ShelfDrawer.tsx'), /drawer__scrim" data-overlay-scrim/);
-  for (const f of ['src/components/reading/Lightbox.tsx', 'src/components/shelf/ShelfDrawer.tsx', 'src/components/layout/MobileMenu.tsx']) {
-    const src = read(f);
-    assert.match(src, /onEscape/, f);
-    assert.doesNotMatch(src, /key === 'Escape'/, f);
+test('弹层: 检索、灯箱和抽屉由 Radix 管理焦点与遮罩，输入法先处理 Esc', () => {
+  const palette = read('src/components/layout/CommandPalette.tsx');
+  const lightbox = read('src/components/reading/Lightbox.tsx');
+  for (const src of [palette, lightbox, read('src/components/shelf/ShelfDrawer.tsx')]) {
+    assert.match(src, /@radix-ui\/react-dialog/);
+    assert.match(src, /<Dialog\.Portal/);
+    assert.match(src, /<Dialog\.Overlay/);
+    assert.match(src, /<Dialog\.Content/);
+    assert.match(src, /<Dialog\.Title/);
+    assert.match(src, /<Dialog\.Close/);
+    assert.doesNotMatch(src, /useFocusTrap|useBodyScrollLock/);
   }
-  assert.match(read('src/hooks/useFocusTrap.ts'), /isImeComposing/);
+  assert.match(lightbox, /<Dialog\.Trigger/);
+  assert.match(palette, /onCloseAutoFocus=/);
+  assert.match(palette, /onEscapeKeyDown=[^}]*isImeComposing\(event\)[^}]*event\.preventDefault\(\)/);
 });
 
 test('formatDateTime: 本地时间格式；非法输入原样返回', () => {
@@ -681,10 +711,8 @@ test('弹层: 命令面板用统一的快捷键决策，避开灯箱、抽屉和
   assert.match(palette, /paletteShortcut\(e, \{ isOpen, typing, otherModalOpen: hasOtherModalOpen\(\) \}\)/);
   assert.match(palette, /document\.querySelector\(OTHER_MODAL_SELECTOR\)/);
   const { OTHER_MODAL_SELECTOR } = runtime(async () => response([]))('./lib/paletteShortcut');
-  assert.equal(OTHER_MODAL_SELECTOR, '[role="dialog"]:not(.palette__box)');
-  // 灯箱和抽屉自己写了 role="dialog"；欢迎层的 role 由 Radix 在运行时加
-  assert.match(read('src/components/reading/Lightbox.tsx'), /role="dialog"/);
-  assert.match(read('src/components/shelf/ShelfDrawer.tsx'), /role="dialog"/);
+  assert.equal(OTHER_MODAL_SELECTOR, '[role="dialog"]:not(.palette__box, [aria-modal="false"])');
+  assert.match(read('src/components/welcome/WelcomeOverlay.tsx'), /<Dialog\.Content/);
 });
 
 test('paletteShortcut: 打开 / 关闭 / 被其他弹层拦住时不吞浏览器快捷键', () => {

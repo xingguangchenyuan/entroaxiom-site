@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { useNavigate } from 'react-router-dom';
 import { byRecent, searchEntries, type Entry } from '../../content/corpus';
 import { useCorpus } from '../../hooks/useCorpus';
 import { navItems } from '../../config/site';
 import { worldByKey } from '../../config/worlds';
-import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useDrift } from '../../hooks/useDrift';
 import { PaletteContext } from '../../hooks/usePalette';
 import { isImeComposing } from '../../lib/ime';
 import { OTHER_MODAL_SELECTOR, paletteShortcut } from '../../lib/paletteShortcut';
-import { IconDrift, IconFile, IconNote, IconSearch, IconArrow, IconFeather, IconBook } from '../ui/Icons';
+import { IconClose, IconDrift, IconFile, IconNote, IconSearch, IconArrow, IconFeather, IconBook } from '../ui/Icons';
 
 /** 除命令面板外是否已有模态弹层（图片灯箱、书影音抽屉、欢迎层） */
 function hasOtherModalOpen(): boolean {
@@ -46,8 +45,9 @@ export function PaletteProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isImeComposing(e)) return;
       const t = e.target as HTMLElement | null;
-      const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+      const typing = !!t && (t.matches('input:not([type="radio"]), textarea, select') || t.isContentEditable);
       const d = paletteShortcut(e, { isOpen, typing, otherModalOpen: hasOtherModalOpen() });
       if (d.preventDefault) e.preventDefault();
       if (d.action === 'open') setOpen(true);
@@ -60,7 +60,13 @@ export function PaletteProvider({ children }: { children: ReactNode }) {
   return (
     <PaletteContext.Provider value={api}>
       {children}
-      {isOpen && <PaletteDialog onClose={close} />}
+      <Dialog.Root open={isOpen} onOpenChange={setOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="palette">
+            <PaletteDialog onClose={close} />
+          </Dialog.Overlay>
+        </Dialog.Portal>
+      </Dialog.Root>
     </PaletteContext.Provider>
   );
 }
@@ -68,20 +74,12 @@ export function PaletteProvider({ children }: { children: ReactNode }) {
 function PaletteDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const drift = useDrift();
-  const boxRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const contentState = useCorpus();
   const corpus = contentState.status === 'ready' ? contentState.corpus : null;
   const failed = contentState.status === 'error';
-
-  useBodyScrollLock(true);
-  useFocusTrap(true, boxRef);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, [corpus]);
 
   const go = useCallback(
     (to: string) => {
@@ -120,10 +118,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const onKeyDown = (e: React.KeyboardEvent) => {
     // 输入法候选未上屏时，回车/方向键/Esc 是给输入法的：不跳转、不移动选中项、不关面板
     if (isImeComposing(e.nativeEvent)) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose();
-    } else if (e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActive((i) => (rows.length ? (i + 1) % rows.length : 0));
     } else if (e.key === 'ArrowUp') {
@@ -150,62 +145,81 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
 
   let lastGroup = '';
   return (
-    <div className="palette" onKeyDown={onKeyDown}>
-      <div className="palette__scrim" data-overlay-scrim onClick={onClose} aria-hidden="true" />
-      <div className="palette__box glass lit" role="dialog" aria-modal="true" aria-label="检索星空" ref={boxRef}>
-        <div className="slot palette__slot">
-          <IconSearch className="slot__icon" />
-          <input
-            ref={inputRef}
-            type="text"
-            role="combobox"
-            aria-label="搜索站内内容"
-            aria-expanded={rows.length > 0}
-            aria-controls="pal-list"
-            aria-activedescendant={rows.length ? `pal-opt-${active}` : undefined}
-            aria-autocomplete="list"
-            placeholder="搜索随笔、笔记、书影音、文件、标签"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-          />
+    <Dialog.Content
+      className="palette__box glass lit"
+      aria-modal="true"
+      aria-describedby={undefined}
+      onOpenAutoFocus={() => {
+        const current = document.activeElement;
+        opener.current = current instanceof HTMLElement && current !== document.body ? current : null;
+      }}
+      onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        // 快捷键和移动菜单共用面板。菜单卸载后回到顶栏，换页时优先保留正文焦点。
+        if (document.activeElement !== document.body) return;
+        const target = opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>('.nav__search');
+        target?.focus({ preventScroll: true });
+      }}
+      onEscapeKeyDown={(event) => {
+        if (isImeComposing(event)) event.preventDefault();
+      }}
+    >
+      <Dialog.Title className="sr-only">检索星空</Dialog.Title>
+      <div className="slot palette__slot">
+        <IconSearch className="slot__icon" />
+        <input
+          onKeyDown={onKeyDown}
+          type="text"
+          role="combobox"
+          aria-label="搜索站内内容"
+          aria-expanded={rows.length > 0}
+          aria-controls="pal-list"
+          aria-activedescendant={rows.length ? `pal-opt-${active}` : undefined}
+          aria-autocomplete="list"
+          placeholder="搜索随笔、笔记、书影音、文件、标签"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <Dialog.Close className="palette__close" aria-label="关闭检索">
           <kbd className="palette__esc">Esc</kbd>
-        </div>
-        <p className="sr-only" role="status" aria-live="polite">{statusText}</p>
-        {corpus && corpus.failed.length > 0 && (
-          <p className="palette__empty" role="status">
-            {corpus.failed.map((kind) => worldByKey[kind].module).join('、')}暂时无法检索。
-          </p>
-        )}
-        <ul id="pal-list" className="palette__list" role="listbox" aria-label="结果">
-          {rows.map((r, i) => {
-            const header = r.group !== lastGroup ? r.group : null;
-            lastGroup = r.group;
-            return (
-              <li key={r.id} role="presentation">
-                {header && <p className="palette__group">{header}</p>}
-                <div
-                  id={`pal-opt-${i}`}
-                  role="option"
-                  aria-selected={i === active}
-                  className={`palette__row${i === active ? ' is-active' : ''}`}
-                  style={r.color ? ({ ['--hue' as string]: r.color } as CSSProperties) : undefined}
-                  onMouseMove={() => i !== active && setActive(i)}
-                  onClick={r.run}
-                >
-                  <span className="palette__icon">{r.icon}</span>
-                  <span className="palette__label">{r.label}</span>
-                  {r.hint && <span className="palette__hint">{r.hint}</span>}
-                </div>
-              </li>
-            );
-          })}
-          {q.trim() && corpus && rows.length === 0 && <li className="palette__empty" role="presentation">星空里没有找到「{q.trim()}」</li>}
-          {!corpus && !failed && <li className="palette__empty" role="presentation">正在校准星表…</li>}
-          {failed && <li className="palette__empty" role="presentation">星表加载失败，仍可使用上方的页面导航</li>}
-        </ul>
+          <IconClose size={18} />
+        </Dialog.Close>
       </div>
-    </div>
+      <p className="sr-only" role="status" aria-live="polite">{statusText}</p>
+      {corpus && corpus.failed.length > 0 && (
+        <p className="palette__empty" role="status">
+          {corpus.failed.map((kind) => worldByKey[kind].module).join('、')}暂时无法检索。
+        </p>
+      )}
+      <ul id="pal-list" className="palette__list" role="listbox" aria-label="结果">
+        {rows.map((r, i) => {
+          const header = r.group !== lastGroup ? r.group : null;
+          lastGroup = r.group;
+          return (
+            <li key={r.id} role="presentation">
+              {header && <p className="palette__group">{header}</p>}
+              <div
+                id={`pal-opt-${i}`}
+                role="option"
+                aria-selected={i === active}
+                className={`palette__row${i === active ? ' is-active' : ''}`}
+                style={r.color ? ({ ['--hue' as string]: r.color } as CSSProperties) : undefined}
+                onMouseMove={() => i !== active && setActive(i)}
+                onClick={r.run}
+              >
+                <span className="palette__icon">{r.icon}</span>
+                <span className="palette__label">{r.label}</span>
+                {r.hint && <span className="palette__hint">{r.hint}</span>}
+              </div>
+            </li>
+          );
+        })}
+        {q.trim() && corpus && rows.length === 0 && <li className="palette__empty" role="presentation">星空里没有找到「{q.trim()}」</li>}
+        {!corpus && !failed && <li className="palette__empty" role="presentation">正在校准星表…</li>}
+        {failed && <li className="palette__empty" role="presentation">星表加载失败，仍可使用上方的页面导航</li>}
+      </ul>
+    </Dialog.Content>
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useDrift } from '../hooks/useDrift';
 import { useAsync } from '../hooks/useAsync';
 import { invalidateContent } from '../content/changes';
@@ -12,6 +13,7 @@ import { DemoBadge } from '../components/list/DemoBadge';
 import { ErrorState } from '../components/state/ErrorState';
 import { getHome, peekHome, listGuestbook } from '../content/loader';
 import type { WorldKey } from '../config/worlds';
+import { emptyContentPaths } from '../lib/exploration';
 
 export function HomePage() {
   useDocumentTitle();
@@ -20,6 +22,8 @@ export function HomePage() {
   const content = useAsync(getHome, [], peekHome);
   const home = content.status === 'ready' ? content.data : null;
   const homeFailed = content.status === 'error' || home?.failed.length === 4;
+  const empty = emptyContentPaths(home);
+  const emptyAtlas = empty.has('/atlas');
   const guestbook = useAsync(() => listGuestbook(0, 8), []);
   const guests = guestbook.status === 'ready' ? guestbook.data : null;
   const guestsFailed = guestbook.status === 'error';
@@ -53,13 +57,19 @@ export function HomePage() {
           </div>
           <h1 id="hero-h" className="hero__title display">
             <span className="hero__line">在无序的熵变中，</span>
-            <span className="hero__line hero__line--accent">确立世界的公理。</span>
+            <span className="hero__line">确立世界的公理。</span>
           </h1>
           <div className="hero__actions">
-            <Knob to="/atlas" size="lg">走进星图 <IconArrow size={18} /></Knob>
-            <button type="button" className="text-action" onClick={drift}>
-              <IconShuffle size={16} /> 随机漂流
-            </button>
+            <Knob to={emptyAtlas ? '/axioms' : '/atlas'} size="lg">
+              {emptyAtlas ? '翻阅公理' : '走进星图'} <IconArrow size={18} />
+            </Knob>
+            {emptyAtlas ? (
+              <Link className="text-action" to="/guestbook">去留言 <IconArrow size={16} /></Link>
+            ) : (
+              <button type="button" className="text-action" onClick={drift}>
+                <IconShuffle size={16} /> 随机漂流
+              </button>
+            )}
             <button type="button" className="text-action hero__search" onClick={palette.open}>
               <kbd>/</kbd> 检索星空
             </button>
@@ -78,17 +88,17 @@ export function HomePage() {
           </section>
         ) : (
           <>
-            <EssayStrip home={home} onRetry={invalidateContent} />
+            {!empty.has('/essays') && <EssayStrip home={home} onRetry={invalidateContent} />}
             <div className="home-split">
-              <NoteLedger home={home} onRetry={invalidateContent} />
-              <ShelfStrip home={home} onRetry={invalidateContent} />
+              {!empty.has('/notes') && <NoteLedger home={home} onRetry={invalidateContent} />}
+              {!empty.has('/shelf') && <ShelfStrip home={home} onRetry={invalidateContent} />}
             </div>
           </>
         )}
-        <Oracle />
+        <Oracle empty={empty} />
         <CometTicker messages={guests?.items ?? null} failed={guestsFailed} onRetry={guestbook.retry} />
         {!homeFailed && home?.failed.includes('files') && <ErrorState message="暂时无法读取档案统计。" onRetry={invalidateContent} />}
-        <Scale home={home} guests={guests?.total} />
+        {!emptyAtlas && <Scale home={home} guests={guests?.total} />}
       </div>
     </main>
   );

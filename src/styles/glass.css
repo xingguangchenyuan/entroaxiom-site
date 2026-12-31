@@ -166,13 +166,19 @@ html[data-perf='low'] .chart__card { background: rgba(6, 7, 14, 0.88); }
 }
 .seg__item {
   position: relative; z-index: 1;
+  display: grid; place-items: center;
   min-height: 34px; padding: 0 16px;
   font-size: var(--t-sm); color: var(--dust);
   border-radius: var(--r-pill);
   white-space: nowrap;
   transition: color var(--dur-2);
 }
-.seg__item[aria-checked='true'] { color: var(--hue-hi); }
+.seg__item input {
+  position: absolute; inset: 0; margin: 0;
+  width: 100%; height: 100%; opacity: 0; cursor: pointer;
+}
+.seg__item:has(:checked) { color: var(--hue-hi); }
+.seg__item:has(:focus-visible) { outline: 2px solid var(--hue-hi); outline-offset: 2px; }
 
 .led { width: 7px; height: 7px; border-radius: 50%; background: var(--hue); box-shadow: 0 0 10px var(--hue); display: inline-block; }
 .readout { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--dust); letter-spacing: 0.08em; }

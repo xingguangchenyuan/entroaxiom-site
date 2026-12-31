@@ -1,34 +1,33 @@
-import { useRef } from 'react';
+import type { ReactNode } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { copy } from '../../config/site';
-import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { IconClose } from '../ui/Icons';
 
 interface Props {
-  src: string;
+  src?: string;
   alt: string;
-  onClose: () => void;
+  triggerClassName: string;
+  children: ReactNode;
 }
 
-/** 图片放大层：role=dialog aria-modal；Esc / 点击遮罩 / 关闭按钮关闭；焦点陷阱 + 滚动锁 */
-export function Lightbox({ src, alt, onClose }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  useBodyScrollLock(true);
-  useFocusTrap(true, ref, { onEscape: onClose });
-
+/** 缩略图留在正文里，放大层挂到 body，关闭后焦点回到对应的缩略图。 */
+export function Lightbox({ src, alt, triggerClassName, children }: Props) {
   return (
-    <div
-      ref={ref}
-      className="lightbox"
-      role="dialog"
-      aria-modal="true"
-      aria-label={alt || copy.zoomAlt}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <button type="button" className="lightbox__close" aria-label={copy.close} onClick={onClose}>
-        <IconClose size={20} />
-      </button>
-      <img className="lightbox__img" src={src} alt={alt} />
-    </div>
+    <Dialog.Root>
+      <Dialog.Trigger className={triggerClassName} aria-label={copy.zoomAlt} disabled={!src}>
+        {children}
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="lightbox">
+          <Dialog.Content aria-modal="true" aria-describedby={undefined}>
+            <Dialog.Title className="sr-only">{alt || copy.zoomAlt}</Dialog.Title>
+            <Dialog.Close className="lightbox__close" aria-label={copy.close}>
+              <IconClose size={20} />
+            </Dialog.Close>
+            <img className="lightbox__img" src={src} alt={alt} />
+          </Dialog.Content>
+        </Dialog.Overlay>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
