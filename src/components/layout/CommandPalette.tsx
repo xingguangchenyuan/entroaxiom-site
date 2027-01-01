@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useNavigate } from 'react-router-dom';
 import { byRecent, searchEntries, type Entry } from '../../content/corpus';
 import { useCorpus } from '../../hooks/useCorpus';
-import { navItems } from '../../config/site';
+import { navItems, type NavItem } from '../../config/site';
 import { worldByKey } from '../../config/worlds';
 import { useDrift } from '../../hooks/useDrift';
 import { PaletteContext } from '../../hooks/usePalette';
@@ -24,7 +24,7 @@ interface Row {
   hint?: string;
   group: string;
   icon: ReactNode;
-  color?: string;
+  hue?: NavItem['hue'];
   run: () => void;
 }
 
@@ -94,13 +94,13 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     const entryRow = (e: Entry, group: string): Row => {
       const Icon = kindIcon[e.kind];
       const w = worldByKey[e.kind];
-      return { id: `${e.kind}:${e.id}`, label: e.title, hint: e.category ?? w.module, group, icon: <Icon size={16} />, color: w.color, run: () => go(e.to) };
+      return { id: `${e.kind}:${e.id}`, label: e.title, hint: e.category ?? w.module, group, icon: <Icon size={16} />, hue: w.hue, run: () => go(e.to) };
     };
     if (q.trim()) {
       const hits = corpus ? searchEntries(corpus.entries, q, 12) : [];
       hits.forEach((e) => out.push(entryRow(e, '搜索结果')));
     } else {
-      navItems.forEach((n) => out.push({ id: `nav:${n.to}`, label: n.label, hint: n.latin, group: '前往', icon: <IconArrow size={16} />, color: n.color, run: () => go(n.to) }));
+      navItems.forEach((n) => out.push({ id: `nav:${n.to}`, label: n.label, hint: n.latin, group: '前往', icon: <IconArrow size={16} />, hue: n.hue, run: () => go(n.to) }));
       out.push({ id: 'drift', label: '漂流：随机去一篇内容', group: '前往', icon: <IconDrift size={16} />, run: () => { onClose(); drift(); } });
       if (corpus) {
         [...corpus.entries]
@@ -205,7 +205,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
                 role="option"
                 aria-selected={i === active}
                 className={`palette__row${i === active ? ' is-active' : ''}`}
-                style={r.color ? ({ ['--hue' as string]: r.color } as CSSProperties) : undefined}
+                data-hue={r.hue}
                 onMouseMove={() => i !== active && setActive(i)}
                 onClick={r.run}
               >

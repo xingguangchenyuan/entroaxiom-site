@@ -269,6 +269,60 @@
   .nav__bar:has(.toc__toggle) .nav__name { display: none; }
 }
 
+/* 随笔像有暖边的信笺，笔记保持清爽的观测纸面。 */
+html[data-theme='light'] .progress span {
+  background: linear-gradient(90deg, var(--hue), var(--hue-hi));
+  box-shadow: none;
+}
+html[data-theme='light'] .article--essays .article__body {
+  background:
+    radial-gradient(ellipse 82% 180px at 50% 0%, rgba(193, 133, 84, 0.065), transparent 85%),
+    var(--surface);
+  border-color: rgba(152, 77, 53, 0.19);
+  box-shadow: 0 16px 44px -34px rgba(80, 54, 37, 0.24);
+}
+html[data-theme='light'] .article--notes .article__body {
+  background: var(--surface-raised);
+  border-color: rgba(48, 106, 120, 0.2);
+}
+html[data-theme='light'] .article--essays .prose > p:first-of-type::first-letter { color: var(--ember-ink); }
+html[data-theme='light'] .prose { color: var(--text); }
+html[data-theme='light'] .prose strong { color: #3d342b; }
+html[data-theme='light'] .prose em,
+html[data-theme='light'] .prose blockquote,
+html[data-theme='light'] .article__abstract { color: #50463c; }
+html[data-theme='light'] .prose a { color: var(--hue); text-decoration-color: currentColor; }
+html[data-theme='light'] .prose a:hover { color: var(--hue-hi); }
+html[data-theme='light'] .prose code {
+  background: #edf0f1;
+  color: #28495b;
+}
+html[data-theme='light'] .prose pre {
+  background: #edf0f1;
+  border-color: #bdc9ce;
+  box-shadow: inset 3px 0 0 #7393a0;
+}
+html[data-theme='light'] .prose pre code { color: #293942; }
+html[data-theme='light'] .prose th { color: #324d5b; background: #edf0f1; }
+html[data-theme='light'] .prose td { color: var(--text); }
+html[data-theme='light'] .prose blockquote {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 8%, transparent), transparent);
+}
+html[data-theme='light'] .toc__sheet,
+html[data-theme='light'] .neighbors__link { background: var(--surface); }
+html[data-theme='light'] .toc__toggle { color: var(--hue); }
+html[data-theme='light'] .neighbors__related .led {
+  background: var(--hue-graphic);
+  box-shadow: inset 0 0 0 0.7px var(--hue);
+}
+html[data-theme='light'] .lightbox { background: rgba(28, 25, 28, 0.93); }
+html[data-theme='light'] .lightbox__close {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(25, 24, 28, 0.76);
+  color: #fff;
+}
+html[data-theme='light'] .lightbox__close:focus-visible { outline-color: #fff; }
+
 
 /* ---------- 文末 ---------- */
 .neighbors { max-width: var(--readw); margin: 44px auto 0; }

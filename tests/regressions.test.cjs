@@ -545,9 +545,56 @@ test('index.html: 带 OG/Twitter 元信息和 noscript；robots.txt 存在', () 
   assert.match(read('public/robots.txt'), /User-agent: \*/);
 });
 
-test('a11y: --ash 在最亮的底色（slab-3）上也达到 4.5:1', () => {
+test('主题首帧与 React 共用有效偏好，存储不可用时仍可切换', () => {
+  const html = read('index.html');
+  const script = html.match(/<script>([\s\S]+?)<\/script>/)[1];
+  assert.ok(html.indexOf(script) < html.indexOf('src="/src/main.tsx"'));
+  const hook = ts.transpileModule(read('src/hooks/useTheme.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText;
+  for (const initial of ['light', 'dark', null, 'invalid', 'blocked']) {
+    let saved = initial;
+    const dataset = { theme: html.match(/<html[^>]+data-theme="(\w+)"/)[1] };
+    const meta = { content: html.match(/name="theme-color" content="(#[a-f0-9]+)"/)[1] };
+    const localStorage = {
+      getItem(key) {
+        if (initial === 'blocked') throw new Error('denied');
+        return key === 'entroaxiom:theme' ? saved : null;
+      },
+      setItem(key, value) {
+        if (initial === 'blocked') throw new Error('denied');
+        if (key === 'entroaxiom:theme') saved = value;
+      },
+    };
+    const context = {
+      document: { documentElement: { dataset }, querySelector: () => meta },
+      localStorage,
+      exports: {},
+      require: () => ({ useSyncExternalStore: (_, snapshot) => snapshot() }),
+      getComputedStyle: () => ({ getPropertyValue: () => dataset.theme === 'light' ? '#faf9f6' : '#03040a' }),
+    };
+    vm.runInNewContext(script, context);
+    const light = initial === 'light';
+    assert.equal(dataset.theme, light ? 'light' : 'dark');
+    assert.equal(meta.content, light ? '#faf9f6' : '#03040a');
+    vm.runInNewContext(hook, context);
+    assert.equal(context.exports.useTheme(), dataset.theme);
+    context.exports.toggleTheme();
+    assert.equal(context.exports.useTheme(), light ? 'dark' : 'light');
+    assert.equal(meta.content, light ? '#03040a' : '#faf9f6');
+    assert.equal(saved, initial === 'blocked' ? initial : dataset.theme);
+  }
+});
+
+test('a11y: 深色辅助文字和浅色正文、栏目、状态、按钮及交互边界达到对比度要求', () => {
   const tokens = read('src/styles/tokens.css');
-  const hex = (name) => tokens.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`))[1];
+  const dark = tokens.match(/:root\s*\{([^}]+)\}/)[1];
+  const light = tokens.match(/html\[data-theme='light'\]\s*\{([^}]+)\}/)[1];
+  const hex = (block, name) => {
+    const value = block.match(new RegExp('--' + name + ':\\s*([^;]+)'))[1];
+    const alias = value.match(/^var\(--([a-z-]+)\)$/);
+    return alias ? hex(block, alias[1]) : value;
+  };
   const lum = (h) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
       .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -555,7 +602,20 @@ test('a11y: --ash 在最亮的底色（slab-3）上也达到 4.5:1', () => {
   };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   for (const bg of ['void', 'abyss', 'slab', 'slab-2', 'slab-3']) {
-    assert.ok(ratio(hex('ash'), hex(bg)) >= 4.5, `ash on ${bg}`);
+    assert.ok(ratio(hex(dark, 'ash'), hex(dark, bg)) >= 4.5, `ash on ${bg}`);
+  }
+  const inks = ['ember-ink', 'glacier-ink', 'sol-ink', 'nebula-ink', 'aurora-ink', 'rose-ink', 'moon-ink'];
+  for (const name of inks) {
+    assert.ok(ratio(hex(light, 'on-accent'), hex(light, name)) >= 4.5, 'button on ' + name);
+  }
+  for (const name of ['page-bg', 'surface', 'surface-raised', 'surface-muted']) {
+    const bg = hex(light, name);
+    for (const fg of ['text', 'text-muted', 'ash', 'gold-ink', 'success', 'error', 'pending', ...inks]) {
+      assert.ok(ratio(hex(light, fg), bg) >= 4.5, fg + ' on ' + name);
+    }
+    for (const fg of ['focus-ring', 'control-border']) {
+      assert.ok(ratio(hex(light, fg), bg) >= 3, fg + ' on ' + name);
+    }
   }
 });
 
@@ -870,15 +930,19 @@ test('布局: 手机的全栏目菜单是两栏星表，栏间有分隔，底色
   assert.match(mobile, /\.mobile-menu__list li\s*\{[^}]*border-top:\s*1px solid var\(--line\)/);
   // 菜单正下方是每帧重绘的星空和星系标签。底色必须是不透明的：
   // 只要还留着 0.9x 的半透明玻璃底，下层的字就会透上来并跟着动画游走。
-  const menuBlock = mobile.slice(mobile.indexOf('.mobile-menu {'));
+  const layout = read('src/styles/layout.css');
+  const menuBlock = layout.slice(layout.indexOf('.mobile-menu {'));
   const bg = menuBlock.slice(0, menuBlock.indexOf('}'));
   assert.ok(!/background:\s*rgba\([^)]*,\s*0?\.\d+\s*\)/.test(bg),
     `移动菜单的底色不能是半透明的，否则会透出下层文字：${bg}`);
   assert.match(bg, /linear-gradient\(180deg,\s*#0a0c1a,\s*#05060e\)/);
-  // 底子不透光之后，叠在 WebGL 画布上的 backdrop-filter 只剩开销。
+  const lightMenu = layout.match(/html\[data-theme='light'\] \.mobile-menu\s*\{([^}]+)\}/)[1];
+  assert.match(lightMenu, /--menu-bg:\s*linear-gradient\(180deg, var\(--surface-raised\), var\(--surface\)\)/);
+  assert.match(layout, /\.mobile-menu__tools\s*\{[^}]*repeat\(4, minmax\(0, 1fr\)\)/);
+  // 不透明底面可省去实时背景模糊。
   assert.match(bg, /backdrop-filter:\s*none/);
   // 低性能档会把 .glass 统一换成半透明底，这里必须压住它。
-  assert.match(mobile, /html\[data-perf='low'\] \.glass\.mobile-menu\s*\{[^}]*background:\s*var\(--menu-bg\)/);
+  assert.match(layout, /html\[data-perf='low'\] \.glass\.mobile-menu\s*\{[^}]*background:\s*var\(--menu-bg\)/);
 });
 
 test('版式: 每个页面的标题只有一个尺寸，量度只有两条', () => {

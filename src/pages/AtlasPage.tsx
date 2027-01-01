@@ -50,7 +50,8 @@ function ChartView({ corpus }: { corpus: Corpus }) {
             className="atlas-legend__item"
             aria-pressed={!hidden.has(k)}
             onClick={() => toggle(k)}
-            style={{ ['--c' as string]: worldByKey[k].color } as CSSProperties}
+            style={{ ['--c' as string]: 'var(--' + worldByKey[k].hue + ')' } as CSSProperties}
+            data-hue={worldByKey[k].hue}
           >
             <i aria-hidden="true" /> {worldByKey[k].module} <span className="chip__n">{corpus.counts[k]}</span>
           </button>
@@ -92,7 +93,7 @@ function TimelineView({ corpus }: { corpus: Corpus }) {
           <h2 className="trail__m latin">{month.replace('-', ' · ')}</h2>
           <ul role="list">
             {list.map((e) => (
-              <li key={`${e.kind}:${e.id}`} style={{ ['--c' as string]: worldByKey[e.kind].color } as CSSProperties}>
+              <li key={`${e.kind}:${e.id}`} style={{ ['--c' as string]: 'var(--' + worldByKey[e.kind].hue + ')' } as CSSProperties} data-hue={worldByKey[e.kind].hue}>
                 <Link to={e.to} className="trail__item">
                   <span className="trail__dot" data-atlas-entry={`${e.kind}:${e.id}`} aria-hidden="true" />
                   <span className="readout">{e.date?.slice(5, 10) || '—'}</span>
@@ -112,7 +113,7 @@ function TimelineView({ corpus }: { corpus: Corpus }) {
 function TagsView({ corpus }: { corpus: Corpus }) {
   const max = Math.max(1, ...corpus.tags.map((t) => t.count));
   const untagged = corpus.entries.filter((e) => !e.tags.length).length;
-  const hues = ['#ef8456', '#9fd6e0', '#ab93ff', '#e9bd5e', '#72e0b9', '#f2a7c3'];
+  const hues = ['ember', 'glacier', 'nebula', 'sol', 'aurora', 'rose'] as const;
   return (
     <div className="nebula-cloud">
       {corpus.tags.map((t, i) => (
@@ -121,7 +122,8 @@ function TagsView({ corpus }: { corpus: Corpus }) {
           data-atlas-tag={t.name}
           to={`/atlas?tag=${encodeURIComponent(t.name)}`}
           className="nebula-cloud__tag"
-          style={{ ['--w' as string]: t.count / max, ['--c' as string]: hues[i % hues.length] } as CSSProperties}
+          style={{ ['--w' as string]: t.count / max, ['--c' as string]: 'var(--' + hues[i % hues.length] + ')' } as CSSProperties}
+          data-hue={hues[i % hues.length]}
         >
           {t.name}
           <sup className="mono">{t.count}</sup>

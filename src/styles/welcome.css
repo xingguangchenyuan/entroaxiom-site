@@ -3,6 +3,8 @@
    左栏是展签式的文案，右侧是仪器；金线骨架 = 星轨，轨道上是五颗迷你星球。
    ========================================================================== */
 .welcome {
+  --arm-line: #e9e8e2;
+  --arm-halo: #e5bf32;
   position: fixed; inset: 0; z-index: 50;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
@@ -10,6 +12,13 @@
   gap: clamp(16px, 3vw, 56px);
   padding: 8vh clamp(24px, 4.5vw, 80px);
   overflow: hidden;
+}
+html[data-theme='light'] .welcome {
+  --arm-line: #756450;
+  --arm-halo: #846431;
+  background:
+    radial-gradient(ellipse 34% 54% at 84% 49%, rgba(223, 218, 230, 0.37), transparent 85%),
+    radial-gradient(ellipse 24% 36% at 100% 2%, rgba(241, 227, 203, 0.32), transparent 86%);
 }
 
 /* ——— 浑天仪（canvas 三维版，见 src/lib/armillary.ts） ——— */
@@ -67,6 +76,15 @@
   letter-spacing: 0.1em; line-height: 1.3;
   text-shadow: 0 2px 34px rgba(0, 0, 0, 0.9);
 }
+html[data-theme='light'] .welcome__title,
+html[data-theme='light'] .welcome__eyebrow,
+html[data-theme='light'] .welcome__sub,
+html[data-theme='light'] .welcome__foot { text-shadow: none; }
+html[data-theme='light'] .welcome__eyebrow { color: var(--gold-ink); }
+html[data-theme='light'] .welcome__divider {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gold-ink) 78%, transparent), transparent);
+}
+html[data-theme='light'] .welcome__sub { color: var(--text-muted); }
 .welcome__char {
   display: inline-block;
   animation: char-in 0.45s var(--d) var(--ease-out) backwards;
@@ -103,14 +121,27 @@
   box-shadow: 0 0 0 1px rgba(233, 189, 94, 0.08), 0 10px 34px -18px rgba(233, 189, 94, 0.8);
   transition: border-color 0.45s, background 0.45s, box-shadow 0.45s, transform 0.5s var(--ease-spring);
 }
+html[data-theme='light'] .welcome__enter {
+  border-color: var(--gold-ink);
+  background: linear-gradient(180deg, var(--surface-raised), var(--surface));
+  color: var(--gold-ink);
+  box-shadow: 0 2px 8px rgba(65, 46, 27, 0.08), 0 12px 32px -20px rgba(132, 100, 49, 0.24);
+}
+html[data-theme='light'] .welcome__enter:hover,
+html[data-theme='light'] .welcome__enter:focus-visible {
+  border-color: var(--gold-ink);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 3px rgba(132, 100, 49, 0.16), 0 14px 36px -18px rgba(132, 100, 49, 0.30);
+}
+html[data-theme='light'] .welcome__enter-ring { opacity: 0.68; }
 .welcome__enter:hover,
 .welcome__enter:focus-visible {
   border-color: rgba(248, 224, 162, 0.78);
   background: linear-gradient(180deg, rgba(233, 189, 94, 0.24), rgba(3, 4, 10, 0.34));
   box-shadow: 0 0 0 1px rgba(248, 224, 162, 0.2), 0 14px 44px -14px rgba(233, 189, 94, 0.85);
   transform: translateY(-1px);
-  outline: none;
 }
+.welcome__enter:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
 .welcome__enter:active { transform: translateY(0); }
 .welcome__enter:disabled { cursor: default; }
 

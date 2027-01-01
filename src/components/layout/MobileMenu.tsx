@@ -1,10 +1,11 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Link, useLocation } from 'react-router-dom';
 import { isNavActive, navItems } from '../../config/site';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useAuth } from '../../auth/useAuth';
 import { IconDrift, IconKey, IconSearch } from '../ui/Icons';
+import { ThemeToggle } from './ThemeToggle';
 
 interface Props {
   open: boolean;
@@ -59,7 +60,7 @@ export function MobileMenu({ open, onClose, onSearch, onDrift }: Props) {
             {navItems.map((item) => {
               const active = isNavActive(pathname, item);
               return (
-                <li key={item.to} style={{ ['--c' as string]: item.color ?? 'var(--sol)' } as CSSProperties}>
+                <li key={item.to} data-hue={item.hue}>
                   <Link to={item.to} onClick={onClose} className="mobile-menu__link" aria-current={active ? 'page' : undefined}>
                     <span className="nav__star" aria-hidden="true" />
                     <span className="mobile-menu__label">{item.label}</span>
@@ -93,6 +94,7 @@ export function MobileMenu({ open, onClose, onSearch, onDrift }: Props) {
             >
               <IconDrift size={16} /> 漂流
             </button>
+            <ThemeToggle inMenu />
           </div>
         </nav>
       </Popover.Content>

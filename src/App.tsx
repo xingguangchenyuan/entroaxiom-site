@@ -64,7 +64,7 @@ function RouteFallback() {
 }
 
 /**
- * 应用骨架：天空层（常驻 WebGL 黑洞 + 随模块变色的星云）→ 欢迎层（本会话首次访问）→ 舞台（导航 + 路由 + 页脚）。
+ * 应用骨架：主题天空层 → 欢迎层（本会话首次访问）→ 舞台（导航 + 路由 + 页脚）。
  * 欢迎层显示期间，舞台整体 inert（不可聚焦、读屏忽略）；点「进入视界」后舞台立刻在欢迎层底下浮现，
  * 欢迎层淡出后将焦点交给首页。
  * 管理后台已拆出为独立的开源 Admin 项目，本站只读公开接口 + 留言投递（见 docs/API.md）。
@@ -144,7 +144,7 @@ function Shell() {
   return (
     <>
       <SkipLink />
-      <SkyCanvas />
+      <SkyCanvas renderer="css" />
       {showWelcome && (
         <WelcomeOverlay
           onEnter={() => {

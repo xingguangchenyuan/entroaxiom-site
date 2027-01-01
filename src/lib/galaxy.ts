@@ -1,11 +1,12 @@
 import { CoreGlow } from './coreGlow';
 import { worlds, type World, type WorldKey } from '../config/worlds';
+import type { Theme } from '../hooks/useTheme';
 
 /**
  * 星系引擎：一颗星核 + 五条共面椭圆轨道上的行星。
  *
  * 只用 canvas 2D，分两层：
- *  - 静态层（离屏画布，只在尺寸变化时重画）：深蓝黑径向底、远景星尘、颗粒噪点；
+ *  - 静态层（离屏画布，尺寸或主题变化时重画）：径向底、远景星尘、颗粒噪点；
  *  - 动态层（逐帧）：轨道底线与尾迹弧、轨道尘粒、行星、彗星、涟漪。
  * 行星与光晕都是预渲染的小精灵，逐帧只做 drawImage + 旋转，不重建渐变。
  *
@@ -28,6 +29,7 @@ export interface LabelFrame {
 }
 
 export interface GalaxyOptions {
+  theme?: Theme;
   reduced: boolean;
   mobile: boolean;
   onLabels?: (frames: LabelFrame[]) => void;
@@ -66,6 +68,7 @@ const LABEL_EASE = 0.3;
 /** 无交互时的帧间隔（30fps），以及指针离开后继续保持满帧率的时长 */
 const IDLE_FRAME_MS = 1000 / 30;
 const INTERACT_HOLD_MS = 1500;
+const BRASS: RGB = [174, 138, 80];
 
 /* ---------- 颜色工具 ---------- */
 
@@ -114,7 +117,7 @@ interface Planet {
   w: World;
   key: WorldKey;
   color: RGB;
-  /** 轨道线颜色：降饱和、拉平明度 */
+  /** 轨道线颜色：白昼用黄铜，深空用行星的低饱和色 */
   line: RGB;
   /** 行星本体精灵的直径（设备像素） */
   spriteSize: number;
@@ -149,6 +152,7 @@ export class Galaxy {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private opts: GalaxyOptions;
+  private theme: Theme;
 
   /** 舞台边长（css px） */
   private S = 520;
@@ -167,7 +171,6 @@ export class Galaxy {
 
   private staticLayer: HTMLCanvasElement | null = null;
   private staticSize = 0;
-  private staticDpr = 0;
 
   private raf = 0;
   private running = false;
@@ -215,6 +218,7 @@ export class Galaxy {
     if (!ctx) throw new Error('canvas 2d unavailable');
     this.ctx = ctx;
     this.opts = opts;
+    this.theme = opts.theme ?? 'dark';
     this.buildPlanets();
   }
 
@@ -229,7 +233,7 @@ export class Galaxy {
         w,
         key,
         color,
-        line: level(desat(color, 0.5), 168),
+        line: color,
         spriteSize: 0,
         sprite: makeCanvas(1, 1),
         glow: makeCanvas(1, 1),
@@ -256,7 +260,7 @@ export class Galaxy {
   resize(cssSize: number, dpr: number): void {
     const S = Math.max(160, Math.round(cssSize));
     const d = clamp(dpr, 1, 2);
-    if (S === this.S && d === this.dpr) return;
+    if (this.staticLayer && S === this.S && d === this.dpr) return;
     // 尺寸变了，标签的平滑值是按旧舞台算的，直接丢掉重新落位，不要滑过去
     this.labelSmooth.clear();
     this.S = S;
@@ -282,15 +286,33 @@ export class Galaxy {
       const p = this.planets[i];
       p.R = r0 * RATIOS[i];
       p.radius = (BASE_SIZE[p.key] * scale) / 2;
-      this.buildSprites(p, scale);
     }
     this.cometA = r0 * 2.25;
     this.cometE = 0.4;
-    this.buildGrain();
-    this.buildStatic();
+    this.rebuildLayers();
   }
 
-  private buildSprites(p: Planet, scale: number): void {
+  setTheme(theme: Theme): void {
+    if (this.theme === theme) return;
+    this.theme = theme;
+    this.core = null;
+    // 画布尚未量到宽度时，由首次 resize 完成构建。
+    if (this.staticLayer) this.rebuildLayers();
+  }
+
+  private rebuildLayers(): void {
+    for (const planet of this.planets) {
+      planet.line = this.theme === 'light' ? BRASS : level(desat(planet.color, 0.5), 168);
+      this.buildSprites(planet);
+    }
+    if (!this.grain) this.buildGrain();
+    this.buildStatic();
+    // 减少动态效果时没有下一帧，尺寸或主题更改后也要立即显示新画面。
+    if (this.running) this.renderOnce();
+  }
+
+  private buildSprites(p: Planet): void {
+    const light = this.theme === 'light';
     const d = this.dpr;
     const r = p.radius;
     const box = Math.ceil(r * 2 * d + 8);
@@ -303,19 +325,19 @@ export class Galaxy {
       // 受中心光源照射：光从左边来（绘制时整体旋转，让亮面朝向星核）
       const g = c.createRadialGradient(sx - sr * 0.42, sx - sr * 0.2, sr * 0.06, sx, sx, sr * 1.04);
       g.addColorStop(0, rgba(shade(p.color, 0.82), 1));
-      g.addColorStop(0.34, rgba(shade(p.color, 0.12), 1));
-      g.addColorStop(0.72, rgba(shade(p.color, -0.42), 1));
-      g.addColorStop(1, rgba(shade(p.color, -0.74), 1));
+      g.addColorStop(0.34, rgba(shade(p.color, light ? 0 : 0.12), 1));
+      g.addColorStop(0.72, rgba(shade(p.color, light ? -0.22 : -0.42), 1));
+      g.addColorStop(1, rgba(shade(p.color, light ? -0.55 : -0.74), 1));
       c.fillStyle = g;
       c.beginPath();
       c.arc(sx, sx, sr, 0, Math.PI * 2);
       c.fill();
 
-      // 边缘光：贴边一圈淡淡的亮环
+      // 浅底用深色轮廓，深空中用边缘光。
       const rim = c.createRadialGradient(sx, sx, sr * 0.72, sx, sx, sr);
       rim.addColorStop(0, 'rgba(0,0,0,0)');
-      rim.addColorStop(0.82, rgba(shade(p.color, 0.5), 0.16));
-      rim.addColorStop(1, rgba(shade(p.color, 0.72), 0.42));
+      rim.addColorStop(0.82, rgba(shade(p.color, light ? -0.48 : 0.5), 0.16));
+      rim.addColorStop(1, rgba(shade(p.color, light ? -0.66 : 0.72), 0.42));
       c.fillStyle = rim;
       c.beginPath();
       c.arc(sx, sx, sr, 0, Math.PI * 2);
@@ -340,15 +362,14 @@ export class Galaxy {
     if (gc) {
       const gs = gbox / 2;
       const gg = gc.createRadialGradient(gs, gs, 0, gs, gs, gs);
-      gg.addColorStop(0, rgba(p.color, 0.5));
-      gg.addColorStop(0.24, rgba(p.color, 0.24));
+      gg.addColorStop(0, rgba(p.color, light ? 0.28 : 0.5));
+      gg.addColorStop(0.24, rgba(p.color, light ? 0.14 : 0.24));
       gg.addColorStop(0.55, rgba(p.color, 0.08));
       gg.addColorStop(1, rgba(p.color, 0));
       gc.fillStyle = gg;
       gc.fillRect(0, 0, gbox, gbox);
     }
     p.glow = glow;
-    void scale;
   }
 
   private buildGrain(): void {
@@ -374,21 +395,20 @@ export class Galaxy {
     const pad = 28;
     const S = this.S;
     const size = S + pad * 2;
-    if (this.staticLayer && this.staticSize === size && this.staticDpr === d) return;
+    const light = this.theme === 'light';
     this.staticSize = size;
-    this.staticDpr = d;
 
     const cv = makeCanvas(size * d, size * d);
     const c = cv.getContext('2d');
     if (!c) return;
     c.scale(d, d);
 
-    // 深蓝黑径向底：中心稍亮，到边缘完全透明，融进页面星空
+    // 从中心融入页面天空，白昼只留一层珍珠色和灰紫薄雾。
     const bg = c.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * 0.56);
-    bg.addColorStop(0, 'rgba(9,14,30,0.92)');
-    bg.addColorStop(0.42, 'rgba(7,11,25,0.72)');
-    bg.addColorStop(0.72, 'rgba(5,8,19,0.32)');
-    bg.addColorStop(1, 'rgba(4,6,14,0)');
+    bg.addColorStop(0, light ? 'rgba(255,250,232,0.84)' : 'rgba(9,14,30,0.92)');
+    bg.addColorStop(0.42, light ? 'rgba(255,253,250,0.57)' : 'rgba(7,11,25,0.72)');
+    bg.addColorStop(0.72, light ? 'rgba(223,218,230,0.24)' : 'rgba(5,8,19,0.32)');
+    bg.addColorStop(1, light ? 'rgba(223,218,230,0)' : 'rgba(4,6,14,0)');
     c.fillStyle = bg;
     c.fillRect(0, 0, size, size);
 
@@ -406,7 +426,7 @@ export class Galaxy {
       const x = size / 2 + Math.cos(a) * rr;
       const y = size / 2 + Math.sin(a) * rr;
       const rad = rnd() * 1.1 + 0.35;
-      c.fillStyle = `rgba(226,236,255,${0.1 + rnd() * 0.45})`;
+      c.fillStyle = light ? rgba(BRASS, 0.18 + rnd() * 0.52) : rgba([226, 236, 255], 0.1 + rnd() * 0.45);
       c.beginPath();
       c.arc(x, y, rad, 0, Math.PI * 2);
       c.fill();
@@ -416,7 +436,7 @@ export class Galaxy {
     if (this.grain) {
       const pat = c.createPattern(this.grain, 'repeat');
       if (pat) {
-        c.globalAlpha = 0.5;
+        c.globalAlpha = light ? 0.12 : 0.5;
         c.fillStyle = pat;
         c.fillRect(0, 0, size, size);
         c.globalAlpha = 1;
@@ -475,7 +495,6 @@ export class Galaxy {
 
   /** 静止时（reduced-motion / 打断）重画一帧 */
   renderOnce(): void {
-    this.computePositions();
     this.draw();
   }
 
@@ -719,7 +738,7 @@ export class Galaxy {
         side: pos.side,
         alpha:
           (this.introDone ? 1 : clamp((this.waveR() - p.R) / 44, 0, 1)) *
-          (p.alpha < 0.999 ? 0.55 : 1),
+          (this.theme === 'dark' && p.alpha < 0.999 ? 0.55 : 1),
         active: this.hovered === p.key,
         dimmed: !!this.hovered && this.hovered !== p.key,
       };
@@ -730,6 +749,7 @@ export class Galaxy {
   /** 远景星尘的微闪（几十颗，逐帧很便宜） */
   private drawDust(): void {
     const { ctx } = this;
+    const dust: RGB = this.theme === 'light' ? [114, 95, 131] : [214, 228, 255];
     const n = this.opts.mobile ? 34 : 64;
     ctx.save();
     ctx.translate(this.px * 14, this.py * 14);
@@ -739,7 +759,7 @@ export class Galaxy {
       const x = this.S / 2 + Math.cos(a) * rr;
       const y = this.S / 2 + Math.sin(a) * rr;
       const tw = 0.5 + 0.5 * Math.sin(this.time * (0.5 + (i % 5) * 0.17) + i);
-      ctx.fillStyle = `rgba(214,228,255,${0.06 + tw * 0.22})`;
+      ctx.fillStyle = rgba(dust, 0.06 + tw * 0.22);
       ctx.fillRect(x, y, 1.1, 1.1);
     }
     ctx.restore();
@@ -753,7 +773,8 @@ export class Galaxy {
 
   private drawOrbits(): void {
     const { ctx } = this;
-    ctx.globalCompositeOperation = 'lighter';
+    const light = this.theme === 'light';
+    ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
     ctx.lineCap = 'round';
 
     for (const p of this.planets) {
@@ -761,9 +782,9 @@ export class Galaxy {
       if (lit <= 0) continue;
       const dim = this.hovered && this.hovered !== p.key ? 0.34 : 1;
       const isHot = this.hovered === p.key;
-      const base = 0.06 * lit * dim;
+      const base = (light ? 0.55 : 0.06) * lit * dim;
 
-      // 底线：前半圈 6%，后半圈 ×0.5
+      // 后半圈的底线淡一半。
       ctx.strokeStyle = rgba(p.line, base);
       ctx.lineWidth = 0.85;
       this.ellipsePath(p.R, 0, Math.PI);
@@ -778,7 +799,7 @@ export class Galaxy {
       const head = this.point(p.theta, p.R);
       const tail = this.point(p.theta - span, p.R);
       const g = ctx.createLinearGradient(head.x, head.y, tail.x, tail.y);
-      g.addColorStop(0, rgba(shade(p.color, 0.35), 0.92 * lit));
+      g.addColorStop(0, rgba(shade(p.color, light ? -0.28 : 0.35), 0.92 * lit));
       g.addColorStop(0.22, rgba(p.line, 0.5 * lit));
       g.addColorStop(0.62, rgba(p.line, 0.16 * lit));
       g.addColorStop(1, rgba(p.line, 0));
@@ -788,7 +809,7 @@ export class Galaxy {
       ctx.stroke();
 
       // 行星处的一小段更亮的头
-      ctx.strokeStyle = rgba(shade(p.color, 0.6), 0.75 * lit * (isHot ? 1 : 0.85));
+      ctx.strokeStyle = rgba(shade(p.color, light ? -0.32 : 0.6), 0.75 * lit * (isHot ? 1 : 0.85));
       ctx.lineWidth = isHot ? 2.4 : 1.7;
       this.ellipsePath(p.R, p.theta - 0.16, p.theta);
       ctx.stroke();
@@ -803,7 +824,7 @@ export class Galaxy {
     const n = this.opts.mobile ? 54 : 104;
     const R = this.rOuter * ((2.55 + 2.75) / 2 / 3.2);
     const spread = this.rOuter * 0.034;
-    ctx.fillStyle = 'rgba(196,206,232,0.22)';
+    ctx.fillStyle = this.theme === 'light' ? 'rgba(120,93,59,0.49)' : 'rgba(196,206,232,0.22)';
     for (let i = 0; i < n; i += 1) {
       const th = (i / n) * Math.PI * 2 + this.time * 0.004 + (i % 7) * 0.11;
       const rr = R + ((i % 13) / 13 - 0.5) * spread * 2;
@@ -837,6 +858,7 @@ export class Galaxy {
 
   private drawPlanet(p: Planet): void {
     const { ctx } = this;
+    const light = this.theme === 'light';
     const a = p.alpha;
     if (a <= 0.01) return;
 
@@ -854,7 +876,7 @@ export class Galaxy {
     const breathe = 0.55 + 0.45 * Math.sin(this.time * 1.05 + p.phase);
     const gd = this.planets.length ? p.glow.width : 0;
     if (gd) {
-      const gscale = (r * 2.6) / (gd / this.dpr);
+      const gscale = (r * (light ? 5 : 2.6)) / (gd / this.dpr);
       ctx.globalAlpha = a * (0.22 + breathe * 0.2) * Math.min(1.9, bright);
       ctx.drawImage(p.glow, x - (gd * gscale) / 2 / this.dpr, y - (gd * gscale) / 2 / this.dpr, (gd * gscale) / this.dpr, (gd * gscale) / this.dpr);
     }
@@ -864,12 +886,13 @@ export class Galaxy {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(TILT);
-      ctx.strokeStyle = rgba(shade(p.color, 0.3), 0.55 * a);
+      if (light) ctx.globalAlpha = 1;
+      ctx.strokeStyle = rgba(shade(p.color, light ? -0.32 : 0.3), 0.55 * a);
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.ellipse(0, 0, r * 2.05, r * 2.05 * SQUASH, 0, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = rgba(shade(p.color, 0.55), 0.3 * a);
+      ctx.strokeStyle = rgba(shade(p.color, light ? -0.2 : 0.55), 0.3 * a);
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.ellipse(0, 0, r * 1.72, r * 1.72 * SQUASH, 0, 0, Math.PI * 2);
@@ -896,7 +919,7 @@ export class Galaxy {
       const mx = Math.cos(ma) * mr;
       const my = Math.sin(ma) * mr * SQUASH;
       ctx.globalAlpha = a * 0.85;
-      ctx.fillStyle = rgba(shade(p.color, 0.55), 0.9);
+      ctx.fillStyle = rgba(shade(p.color, light ? -0.4 : 0.55), 0.9);
       ctx.beginPath();
       ctx.arc(mx, my, Math.max(1, r * 0.19), 0, Math.PI * 2);
       ctx.fill();
@@ -911,7 +934,7 @@ export class Galaxy {
     const y = this.cy + this.py * 4;
     // 星核：core-glow.html 那套星盘（预渲染两张图，每帧只做两次贴图）。
     // half 是整张 800×800 图案的半径，星盘占其中的 85%；见 resize() 里 coreHalf 的取法。
-    if (!this.core) this.core = new CoreGlow({ count: this.opts.mobile ? 9000 : 16000 });
+    if (!this.core) this.core = new CoreGlow({ theme: this.theme, count: this.opts.mobile ? 9000 : 16000 });
     this.core.draw(this.ctx, x, y, this.coreHalf, this.dpr, this.time, SQUASH, TILT, grow);
   }
 
@@ -920,7 +943,7 @@ export class Galaxy {
     for (const r of this.ripples) {
       ctx.save();
       ctx.translate(this.cx + this.px * 4, this.cy + this.py * 4);
-      ctx.strokeStyle = `rgba(248,224,162,${0.3 * (1 - r.t) * (1 - r.t)})`;
+      ctx.strokeStyle = rgba(this.theme === 'light' ? BRASS : [248, 224, 162], 0.3 * (1 - r.t) ** 2);
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.ellipse(0, 0, r.r, r.r * SQUASH, TILT, 0, Math.PI * 2);
@@ -931,6 +954,7 @@ export class Galaxy {
 
   private drawComet(): void {
     const { ctx } = this;
+    const light = this.theme === 'light';
     const pos = this.point(this.cometNu, this.cometR);
     const x = pos.x + this.px * 7;
     const y = pos.y + this.py * 7;
@@ -951,8 +975,8 @@ export class Galaxy {
     for (let i = 0; i < layers; i += 1) {
       const k = (i + 1) / layers;
       const g = ctx.createLinearGradient(x, y, x + ux * tailLen, y + uy * tailLen);
-      g.addColorStop(0, `rgba(200,240,255,${0.42 * k})`);
-      g.addColorStop(0.5, `rgba(160,214,236,${0.16 * k})`);
+      g.addColorStop(0, rgba(light ? [90, 129, 153] : [200, 240, 255], 0.42 * k));
+      g.addColorStop(0.5, rgba(light ? [125, 149, 184] : [160, 214, 236], 0.16 * k));
       g.addColorStop(1, 'rgba(140,200,230,0)');
       ctx.strokeStyle = g;
       ctx.lineWidth = 2.6 * k;
@@ -961,7 +985,7 @@ export class Galaxy {
       ctx.lineTo(x + ux * tailLen, y + uy * tailLen);
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(240,252,255,0.95)';
+    ctx.fillStyle = light ? '#426778' : 'rgba(240,252,255,0.95)';
     ctx.beginPath();
     ctx.arc(x, y, 1.7, 0, Math.PI * 2);
     ctx.fill();

@@ -11,6 +11,8 @@
  * 于是星盘和五条行星轨道躺在同一个平面上。
  */
 
+import type { Theme } from '../hooks/useTheme';
+
 /** 原文件内部坐标：800×800，中心 400 */
 const S = 800;
 const C = S / 2;
@@ -25,6 +27,7 @@ const CL = (S * LIGHT_SPAN) / 2;
 const FLARE_STRETCH = 1.75;
 
 export interface CoreGlowOptions {
+  theme?: Theme;
   /** 粒子数，默认 16000（一次性成本，不影响帧率） */
   count?: number;
   /** 随机种子，固定则每次一致 */
@@ -54,13 +57,11 @@ function makeRnd(seed0: number): () => number {
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
-/** 暖白 / 金 / 琥珀 / 淡蓝 */
-const PAL: [number, number, number][] = [
-  [255, 241, 210],
-  [250, 208, 130],
-  [232, 160, 92],
-  [196, 212, 255],
-];
+/** 旋臂从内到外的粒子色，最后一色只点缀少量冷星。 */
+const PARTICLES = {
+  dark: ['#fff1d2', '#fad082', '#e8a05c', '#c4d4ff'],
+  light: ['#f6deaa', '#c29a57', '#97652f', '#90849f'],
+};
 
 interface Particle {
   r: number;
@@ -72,6 +73,7 @@ interface Particle {
 }
 
 export class CoreGlow {
+  private readonly theme: Theme;
   private disc: HTMLCanvasElement | null = null;
   private light: HTMLCanvasElement | null = null;
   private builtHalf = 0;
@@ -82,6 +84,7 @@ export class CoreGlow {
   private readonly spin: number;
 
   constructor(opts: CoreGlowOptions = {}) {
+    this.theme = opts.theme ?? 'dark';
     this.count = opts.count ?? 16000;
     this.seed = opts.seed ?? 7;
     this.arms = opts.arms ?? 2;
@@ -90,6 +93,8 @@ export class CoreGlow {
 
   /** 预渲染两张图。half = 图案半径（css px） */
   private build(half: number, dpr: number): void {
+    const daylight = this.theme === 'light';
+    const palette = PARTICLES[this.theme];
     this.builtHalf = half;
     this.builtDpr = dpr;
     // 多留一点余量，缩放后仍然锐利；上限 2.4 倍避免大屏上一次性生成太慢
@@ -140,7 +145,7 @@ export class CoreGlow {
         tw: rnd() < 0.16 ? rnd() * Math.PI * 2 : -1,
       });
     }
-    const buckets = PAL.map((_, ci) => P.filter((p) => p.ci === ci && p.tw < 0));
+    const buckets = palette.map((_, ci) => P.filter((p) => p.ci === ci && p.tw < 0));
     const spark = P.filter((p) => p.tw >= 0).slice(0, 460);
 
     /* ---------- 旋臂柔光用的软圆精灵（只在 build 时用） ---------- */
@@ -174,16 +179,15 @@ export class CoreGlow {
     const dx = disc.getContext('2d');
     if (dx) {
       dx.setTransform(K, 0, 0, K, 0, 0);
-      dx.globalCompositeOperation = 'lighter';
+      dx.globalCompositeOperation = daylight ? 'source-over' : 'lighter';
       for (const h of haze) {
         dx.globalAlpha = h.al;
         dx.drawImage(sprite, C + Math.cos(h.a) * h.r - h.sz, C + Math.sin(h.a) * h.r - h.sz, h.sz * 2, h.sz * 2);
       }
       for (let b = 0; b < buckets.length; b += 1) {
-        const c = PAL[b];
-        dx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+        dx.fillStyle = palette[b];
         for (const p of buckets[b]) {
-          dx.globalAlpha = p.al;
+          dx.globalAlpha = daylight ? p.al * 0.63 : p.al;
           dx.fillRect(C + Math.cos(p.a) * p.r, C + Math.sin(p.a) * p.r, p.s, p.s);
         }
       }
@@ -202,7 +206,7 @@ export class CoreGlow {
     const lx = light.getContext('2d');
     if (lx) {
       lx.setTransform(K, 0, 0, K, 0, 0);
-      lx.globalCompositeOperation = 'lighter';
+      lx.globalCompositeOperation = daylight ? 'source-over' : 'lighter';
 
       const radial = (r: number, stops: [number, string][]) => {
         const g = lx.createRadialGradient(CL, CL, 0, CL, CL, r);
@@ -236,7 +240,8 @@ export class CoreGlow {
         const c = Math.cos(a);
         const s = Math.sin(a);
         const g = lx.createLinearGradient(CL + c * l0, CL + s * l0, CL + c * l1, CL + s * l1);
-        g.addColorStop(0, `rgba(255,240,200,${big ? 0.5 : 0.3})`);
+        const ray = daylight ? '145,100,36' : '255,240,200';
+        g.addColorStop(0, `rgba(${ray},${big ? 0.5 : 0.3})`);
         g.addColorStop(1, 'rgba(255,200,120,0)');
         lx.strokeStyle = g;
         lx.lineWidth = pxFloor(big ? 1.1 : 0.7, 0.62);
@@ -253,9 +258,10 @@ export class CoreGlow {
         lx.rotate(ang);
         const g = lx.createRadialGradient(0, 0, 0, 0, 0, L);
         g.addColorStop(0, `rgba(255,250,232,${0.95 * a})`);
-        g.addColorStop(0.12, `rgba(255,228,160,${0.6 * a})`);
-        g.addColorStop(0.45, `rgba(255,196,110,${0.2 * a})`);
-        g.addColorStop(0.75, `rgba(255,186,100,${0.06 * a})`);
+        const flare = daylight ? '153,104,40' : '255,196,110';
+        g.addColorStop(0.12, `rgba(${daylight ? flare : '255,228,160'},${0.6 * a})`);
+        g.addColorStop(0.45, `rgba(${flare},${0.2 * a})`);
+        g.addColorStop(0.75, `rgba(${daylight ? flare : '255,186,100'},${0.06 * a})`);
         g.addColorStop(1, 'rgba(255,180,90,0)');
         lx.fillStyle = g;
         lx.beginPath();
@@ -281,7 +287,7 @@ export class CoreGlow {
       const cg = lx.createRadialGradient(CL - 2, CL - 2, 0, CL, CL, 15);
       cg.addColorStop(0, '#ffffff');
       cg.addColorStop(0.6, '#fff3d2');
-      cg.addColorStop(1, '#ffd68a');
+      cg.addColorStop(1, daylight ? '#a57632' : '#ffd68a');
       lx.fillStyle = cg;
       lx.beginPath();
       lx.arc(CL, CL, 14.5, 0, Math.PI * 2);
@@ -324,7 +330,8 @@ export class CoreGlow {
     const breath = 1 + 0.02 * Math.sin(timeSec * 0.9);
 
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    // 白昼的星盘依靠纸面上的颜色深浅构成，叠加发光会将它冲成白色。
+    ctx.globalCompositeOperation = this.theme === 'light' ? 'source-over' : 'lighter';
     ctx.globalAlpha = alpha;
 
     // ① 星盘：一次「旋转 + 压扁」的贴图

@@ -111,6 +111,14 @@
   border-color: color-mix(in srgb, var(--aurora) 34%, transparent);
 }
 .auth-notice--info { color: var(--dust); background: rgba(255, 255, 255, 0.04); border-color: var(--line-2); }
+html[data-theme='light'] .auth-err,
+html[data-theme='light'] .fav__err,
+html[data-theme='light'] .auth-notice--err { color: var(--error); }
+html[data-theme='light'] .auth-notice--ok { color: var(--success); }
+html[data-theme='light'] .auth-notice {
+  background: color-mix(in srgb, currentColor 6%, var(--surface-raised));
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+}
 
 .auth-submit { margin-top: 4px; }
 
@@ -142,6 +150,7 @@
 .auth-sigil:focus-within { outline: 2px solid var(--c); outline-offset: 2px; }
 .auth-sigil__name { color: var(--ash); font-size: 0.7rem; letter-spacing: 0.06em; }
 .auth-sigil.is-on .auth-sigil__name { color: var(--bone-2); }
+html[data-theme='light'] .auth-sigil.is-on { border-color: var(--c); }
 
 /* ---------- 顶栏账号入口 ---------- */
 .nav__account {
@@ -177,6 +186,7 @@
 .fav.is-on svg { fill: currentColor; }
 .fav.is-on svg path { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sol) 60%, transparent)); }
 .fav__n { font-size: 0.7rem; opacity: 0.75; }
+html[data-theme='light'] .fav__n { opacity: 1; }
 .fav__err { margin-left: 8px; color: var(--ember-hi); font-size: var(--t-xs); }
 
 .file-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
@@ -184,7 +194,7 @@
 
 /* ---------- 个人中心 ---------- */
 .account__head { margin-bottom: 28px; }
-.account__latin { color: var(--sol); font-size: var(--t-xs); letter-spacing: 0.3em; margin: 0 0 10px; }
+.account__latin { color: var(--gold-ink); font-size: var(--t-xs); letter-spacing: 0.3em; margin: 0 0 10px; }
 .account__title { font-size: var(--t-page-title); line-height: 1.04; margin: 0 0 10px; }
 .account__sub { margin: 0; }
 

@@ -96,7 +96,7 @@ function Tarot({ a, i, empty }: { a: Axiom; i: number; empty: ReadonlySet<string
   }
 
   return (
-    <li className="tarot-slot lit" data-tilt="" style={{ '--i': i, '--c': a.color } as CSSProperties}>
+    <li className="tarot-slot lit" data-tilt="" data-hue={a.hue} style={{ '--i': i, '--c': a.color } as CSSProperties}>
       <div className={`tarot${flipped ? ' is-flipped' : ''}`}>
         <button
           type="button"

@@ -49,12 +49,13 @@ export function Oracle({ empty }: { empty: ReadonlySet<string> }) {
   );
   const draw = () => setDraw({ current: drawAxiom(a.numeral), previous: a });
   return (
-    <section className="oracle" aria-labelledby="oracle-h" style={{ ['--c' as string]: a.color } as CSSProperties}>
+    <section className="oracle" aria-labelledby="oracle-h" data-hue={a.hue} style={{ ['--c' as string]: a.color } as CSSProperties}>
       <div className="oracle__deck">
         {[previous, a].map((card) => card && (
           <div
             key={card.numeral}
             className="oracle__card"
+            data-hue={card.hue}
             style={{ '--c': card.color } as CSSProperties}
             aria-hidden={card === previous}
             onAnimationEnd={card === previous ? () => setDraw({ current: a }) : undefined}

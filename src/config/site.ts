@@ -1,4 +1,5 @@
 /* 站点名称、导航、标题模板与用户可见的中文文案集中于此 */
+import type { Hue } from './worlds';
 
 export const SITE_NAME = 'entroaxiom';
 export const SITE_TAGLINE = '在无序的熵变中，确立世界的公理。';
@@ -8,8 +9,7 @@ export interface NavItem {
   label: string;
   latin: string;
   end?: boolean;
-  /** 对应天体色（worlds.ts 的 color），无则用金色 */
-  color?: string;
+  hue?: Hue | 'rose';
 }
 
 export function isNavActive(pathname: string, { to, end }: Pick<NavItem, 'to' | 'end'>): boolean {
@@ -18,12 +18,12 @@ export function isNavActive(pathname: string, { to, end }: Pick<NavItem, 'to' | 
 
 export const navItems: NavItem[] = [
   { to: '/', label: '首页', latin: 'Orrery', end: true },
-  { to: '/essays', label: '随笔', latin: 'Essays', color: '#ef8456' },
-  { to: '/notes', label: '笔记', latin: 'Notes', color: '#9fd6e0' },
-  { to: '/shelf', label: '书影音', latin: 'Shelf', color: '#ab93ff' },
-  { to: '/files', label: '文件库', latin: 'Archive', color: '#e9bd5e' },
-  { to: '/guestbook', label: '留言', latin: 'Comets', color: '#72e0b9' },
-  { to: '/atlas', label: '星图', latin: 'Atlas' },
+  { to: '/essays', label: '随笔', latin: 'Essays', hue: 'ember' },
+  { to: '/notes', label: '笔记', latin: 'Notes', hue: 'glacier' },
+  { to: '/shelf', label: '书影音', latin: 'Shelf', hue: 'nebula' },
+  { to: '/files', label: '文件库', latin: 'Archive', hue: 'sol' },
+  { to: '/guestbook', label: '留言', latin: 'Comets', hue: 'aurora' },
+  { to: '/atlas', label: '星图', latin: 'Atlas', hue: 'rose' },
   { to: '/axioms', label: '公理', latin: 'Axioms' },
 ];
 

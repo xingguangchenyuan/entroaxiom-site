@@ -46,9 +46,9 @@ export function AxiomMark({ className = '', weight = 2 }: Props) {
     <svg className={className} viewBox="80 124 484 264" fill="none" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1="96" y1="0" x2="549" y2="0">
-          <stop offset="0" stopColor="#D6E8FF" />
-          <stop offset="0.45" stopColor="#7FB2FF" />
-          <stop offset="1" stopColor="#FF8A4F" />
+          <stop offset="0" stopColor="var(--mark-start)" />
+          <stop offset="0.45" stopColor="var(--mark-mid)" />
+          <stop offset="1" stopColor="var(--mark-end)" />
         </linearGradient>
       </defs>
 
@@ -59,7 +59,7 @@ export function AxiomMark({ className = '', weight = 2 }: Props) {
         ))}
       </g>
 
-      <g className="mark__dust" fill="#FF8A4F">
+      <g className="mark__dust" fill="var(--mark-end)">
         {STARDUST.map(([cx, cy, r, o]) => (
           <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r * weight} opacity={o} />
         ))}

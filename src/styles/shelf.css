@@ -9,7 +9,7 @@
 }
 .shelf-kinds { display: flex; gap: clamp(14px, 2.2vw, 32px); }
 .shelf-kind {
-  --c: var(--nebula);
+  --c: var(--nebula-ink);
   display: inline-flex;
   gap: 7px;
   justify-content: center;
@@ -350,3 +350,23 @@
     font-size: 0.8rem;
   }
 }
+
+/* 封面、海报和唱片保留作品本身的材质，环境与陈列面采用浅色纸面。 */
+html[data-theme='light'] .shelf-kind[aria-pressed='true'] { color: var(--hue); }
+html[data-theme='light'] .cover { filter: drop-shadow(0 8px 8px rgba(45, 38, 31, 0.24)); }
+html[data-theme='light'] .shelf-card__art::after {
+  background: linear-gradient(var(--line-3) 1px, var(--line) 1px);
+  box-shadow: 0 4px 8px rgba(61, 48, 33, 0.08);
+}
+html[data-theme='light'] .shelf-card__foot,
+html[data-theme='light'] .drawer__latin { color: var(--nebula-ink); }
+html[data-theme='light'] .shelf-card__foot .stars { color: var(--gold-ink); }
+html[data-theme='light'] .shelf-card:is(:hover, :focus-visible) .shelf-card__title,
+html[data-theme='light'] .shelf-doing__item:is(:hover, :focus-visible) .shelf-doing__title { color: var(--nebula-ink); }
+html[data-theme='light'] .drawer__scrim { background: rgba(38, 31, 44, 0.4); }
+html[data-theme='light'] .drawer__panel {
+  background: radial-gradient(90% 420px at 50% 0%, color-mix(in srgb, var(--c) 7%, transparent), transparent), var(--surface-raised);
+  border-left-color: var(--line-2);
+  box-shadow: -24px 0 64px rgba(47, 37, 30, 0.17);
+}
+html[data-theme='light'] .drawer__close { background: var(--surface-raised); }

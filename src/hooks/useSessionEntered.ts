@@ -41,5 +41,6 @@ export function useSessionEntered(): { entered: boolean; enter: () => void } {
     setEntered(true);
   }, []);
 
-  return { entered, enter };
+  // 深链接首帧直接进入正文，避免在写入会话标记前短暂挂载欢迎层。
+  return { entered: entered || location.pathname !== '/', enter };
 }

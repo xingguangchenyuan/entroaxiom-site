@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { worldByKey, worlds, type World, type WorldKey } from '../../config/worlds';
 import { Galaxy, type LabelFrame } from '../../lib/galaxy';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import { getTheme, useTheme } from '../../hooks/useTheme';
 
 export interface PlanetStat {
   count: number;
@@ -65,6 +66,7 @@ export function Orrery({ stats }: Props) {
   const sideMix = useRef(new Map<WorldKey, number>());
   const mixAt = useRef(0);
   const navigate = useNavigate();
+  const theme = useTheme();
   const reduced = usePrefersReducedMotion();
   const reducedRef = useRef(reduced);
   reducedRef.current = reduced;
@@ -125,6 +127,7 @@ export function Orrery({ stats }: Props) {
     if (!canvas || !wrap) return;
 
     const galaxy = new Galaxy(canvas, {
+      theme: getTheme(),
       reduced,
       mobile,
       // 断点与 mobile.css 对齐：≤860px 时标签被压成一行胶囊，让位算法要知道它更高。
@@ -188,6 +191,9 @@ export function Orrery({ stats }: Props) {
       galaxyRef.current = null;
     };
   }, [applyLabels, mobile, reduced]);
+
+  // 换色沿用正在运行的星系，保留相位、悬停和标签避让状态。
+  useLayoutEffect(() => galaxyRef.current?.setTheme(theme), [theme]);
 
   /* 指针视差 + 画布上的命中测试 */
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -259,6 +265,7 @@ export function Orrery({ stats }: Props) {
             <Link
               to={w.path}
               className="gx__label"
+              data-hue={w.hue}
               style={{ '--c': w.color } as CSSProperties}
               aria-label={ariaFor(w)}
               onMouseEnter={() => galaxyRef.current?.setHovered(w.key)}

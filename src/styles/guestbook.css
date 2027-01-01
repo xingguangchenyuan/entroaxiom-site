@@ -131,3 +131,45 @@
 .comet__reply .latin { font-size: 0.75rem; color: var(--sol); }
 .comet__reply p { margin: 4px 0 0; color: var(--bone-2); font-family: var(--font-display); }
 .gb-more { display: flex; justify-content: center; margin-top: 24px; }
+
+html[data-theme='light'] .gb-form {
+  border-color: color-mix(in srgb, var(--hue) 27%, var(--line-2));
+  background:
+    radial-gradient(86% 58% at 100% 0%, color-mix(in srgb, var(--hue) 7%, transparent), transparent 74%),
+    var(--surface);
+}
+html[data-theme='light'] .gb-field label,
+html[data-theme='light'] .gb-sigils legend { color: var(--text); }
+html[data-theme='light'] .gb-sigil:has(input:checked) {
+  border-color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 8%, transparent);
+}
+html[data-theme='light'] .gb-sigil:has(input:focus-visible) { outline-color: var(--focus-ring); }
+html[data-theme='light'] .gb-sigil__n { color: var(--hue); }
+html[data-theme='light'] .gb-err,
+html[data-theme='light'] .gb-count.is-over { color: var(--error); }
+html[data-theme='light'] .gb-count.is-near,
+html[data-theme='light'] .comet__pending { color: var(--pending); }
+html[data-theme='light'] .gb-notice--ok {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 8%, var(--surface-raised));
+  border-color: color-mix(in srgb, var(--success) 34%, transparent);
+}
+html[data-theme='light'] .gb-notice--err {
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 6%, var(--surface-raised));
+  border-color: color-mix(in srgb, var(--error) 30%, transparent);
+}
+html[data-theme='light'] .comet {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--c) 5%, var(--surface-raised)), var(--surface-raised) 58%);
+  border-color: color-mix(in srgb, var(--c) 23%, var(--line-2));
+  box-shadow: 0 8px 26px -24px rgba(53, 43, 34, 0.4);
+}
+html[data-theme='light'] .comet.is-pending { opacity: 1; }
+html[data-theme='light'] .comet__body { color: var(--text); }
+html[data-theme='light'] .comet__reply {
+  background: color-mix(in srgb, var(--gold-ink) 6%, transparent);
+  border-left-color: var(--gold-ink);
+}
+html[data-theme='light'] .comet__reply .latin { color: var(--gold-ink); }
+html[data-theme='light'] .comet__reply p { color: var(--text); }

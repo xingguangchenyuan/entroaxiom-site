@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTheme } from '../../hooks/useTheme';
 import { FRAG, VERT } from './shaders';
 import { getPulseAt, getSkyMode, getSkyTint, subscribeSky, type SkyMode } from './skyStore';
 
 /**
- * 常驻背景：一块全屏 WebGL 画布，画一个黑洞与星空。
+ * 两套主题共用 CSS 天空。全屏黑洞着色器只适配深色，显式选用时才创建 WebGL 上下文。
  *  - 页面只声明“姿态”（welcome / home / calm），画布在姿态之间平滑过渡（指数平滑，不是补间动画）
  *  - 首页随滚动从 home 姿态过渡到更暗更小的姿态，让正文始终可读
  *  - 降级：无 WebGL → 纯 CSS 星空；减少动态效果 → 只渲染静止帧；页面隐藏 → 暂停；
@@ -132,7 +133,29 @@ const SLOW_RATIO = 1.26;
 const DEEP_IN = 0.7;
 const DEEP_OUT = 0.5;
 
-export function SkyCanvas() {
+export function SkyCanvas({ renderer }: { renderer: 'css' | 'webgl' }) {
+  const theme = useTheme();
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  const saveData = connection?.saveData === true;
+
+  useEffect(() => {
+    if (!saveData) return;
+    document.documentElement.dataset.perf = 'low';
+    return () => {
+      delete document.documentElement.dataset.perf;
+    };
+  }, [saveData]);
+
+  return (
+    <div className="sky" aria-hidden="true">
+      <div className="sky__fallback" />
+      {renderer === 'webgl' && theme === 'dark' && !saveData && <WebGLSky />}
+      <div className="sky__grain" />
+    </div>
+  );
+}
+
+function WebGLSky() {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
@@ -363,11 +386,5 @@ export function SkyCanvas() {
     };
   }, []);
 
-  return (
-    <div className="sky" aria-hidden="true" data-failed={failed ? '1' : undefined}>
-      <div className="sky__fallback" />
-      {!failed && <canvas ref={ref} className="sky__canvas" data-ready={ready ? '1' : undefined} />}
-      <div className="sky__grain" />
-    </div>
-  );
+  return failed ? null : <canvas ref={ref} className="sky__canvas" data-ready={ready || undefined} />;
 }

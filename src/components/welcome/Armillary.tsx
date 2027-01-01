@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Armillary as ArmillaryEngine } from '../../lib/armillary';
+import { getTheme, useTheme } from '../../hooks/useTheme';
 
 /**
  * 欢迎页的浑天仪：canvas 三维骨架（见 src/lib/armillary.ts，移植自 armillary_v2_fixed.html）。
@@ -9,24 +10,32 @@ import { Armillary as ArmillaryEngine } from '../../lib/armillary';
 export function Armillary() {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const engineRef = useRef<ArmillaryEngine | null>(null);
+  const theme = useTheme();
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return;
-    const engine = new ArmillaryEngine({ canvas, stage, fps: 30, dragTarget: stage });
+    const engine = new ArmillaryEngine({ canvas, stage, fps: 30, dragTarget: stage, theme: getTheme() });
+    engineRef.current = engine;
     engine.start();
-    return () => engine.dispose();
+    return () => {
+      engineRef.current = null;
+      engine.dispose();
+    };
   }, []);
+
+  useLayoutEffect(() => engineRef.current?.setTheme(theme), [theme]);
 
   return (
     <div className="welcome__armillary">
       <div className="welcome__armillary-stage" ref={stageRef}>
         <svg className="welcome__armillary-rings" viewBox="0 0 800 800" aria-hidden="true">
           <g transform="translate(400 400)">
-            <circle className="arm-line" r="392" stroke="#e9e8e2" opacity=".14" />
-            <circle className="arm-line arm-halo" r="397" stroke="#e5bf32" opacity=".3" strokeDasharray="1 9" />
-            <circle className="arm-line" r="462" stroke="#e9e8e2" opacity=".07" />
+            <circle className="arm-line" r="392" stroke="var(--arm-line)" opacity=".14" />
+            <circle className="arm-line arm-halo" r="397" stroke="var(--arm-halo)" opacity=".3" strokeDasharray="1 9" />
+            <circle className="arm-line" r="462" stroke="var(--arm-line)" opacity=".07" />
           </g>
         </svg>
         <canvas

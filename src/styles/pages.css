@@ -165,3 +165,41 @@ ol.tarot-spread {
 @keyframes hover-float { 50% { transform: translateY(-8px) rotate(2deg); } }
 .axioms__closing { text-align: center; font-size: clamp(1.3rem, 2.6vw, 1.8rem); margin: 56px 0 22px; color: var(--sol-hi); }
 .axioms__cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+
+html[data-theme='light'] .axioms__title {
+  background-image: linear-gradient(180deg, #a8874e, var(--gold-ink));
+}
+html[data-theme='light'] .axioms__head .latin,
+html[data-theme='light'] .axioms__closing { color: var(--gold-ink); }
+html[data-theme='light'] .axioms__p { color: var(--text-muted); }
+html[data-theme='light'] .tarot__face {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--hue) 58%, transparent);
+}
+html[data-theme='light'] .tarot__front {
+  background:
+    radial-gradient(circle at 50% 43%, color-mix(in srgb, var(--c) 7%, transparent), transparent 57%),
+    repeating-radial-gradient(circle at 50% 43%, transparent 0 16px, rgba(132, 100, 49, 0.055) 16px 17px),
+    linear-gradient(180deg, #fffefa, #f3f0e9);
+  box-shadow:
+    inset 0 0 0 6px var(--surface),
+    inset 0 0 0 7px rgba(132, 100, 49, 0.5),
+    0 22px 44px -30px rgba(55, 42, 28, 0.28);
+}
+html[data-theme='light'] .tarot__face:focus-visible { outline-color: var(--focus-ring); }
+html[data-theme='light'] .tarot__glyph { color: var(--hue); filter: none; }
+html[data-theme='light'] .tarot__num,
+html[data-theme='light'] .tarot__gloss { color: var(--hue); }
+html[data-theme='light'] .tarot__arcana,
+html[data-theme='light'] .tarot__body { color: var(--text-muted); }
+html[data-theme='light'] .tarot__back {
+  background:
+    radial-gradient(120% 75% at 50% 0%, color-mix(in srgb, var(--c) 8%, transparent), transparent 74%),
+    linear-gradient(180deg, #fffefa, #f3f0e9);
+  box-shadow: inset 0 0 0 6px var(--surface), inset 0 0 0 7px rgba(132, 100, 49, 0.48);
+}
+html[data-theme='light'] .tarot__title { color: var(--hue); }
+html[data-theme='light'] .axioms__eighth-card {
+  background: repeating-linear-gradient(45deg, transparent 0 8px, rgba(132, 100, 49, 0.05) 8px 9px);
+}
+html[data-theme='light'] .axioms__eighth-q { color: var(--glacier-ink); }

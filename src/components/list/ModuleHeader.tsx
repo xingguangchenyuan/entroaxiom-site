@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { World } from '../../config/worlds';
 
 interface Props {
@@ -16,7 +16,7 @@ interface Props {
  */
 export function ModuleHeader({ world, total, unit = '篇', children }: Props) {
   return (
-    <header className="mod-head" data-hue={world.hue} style={{ ['--c' as string]: world.color } as CSSProperties}>
+    <header className="mod-head" data-hue={world.hue}>
       <div className={`mod-head__planet${world.ring ? ' has-ring' : ''}`} aria-hidden="true">
         <span className="mod-head__sphere" />
         <span className="mod-head__orbit"><span className="mod-head__moon" /></span>

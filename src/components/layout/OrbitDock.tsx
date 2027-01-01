@@ -1,14 +1,13 @@
-import type { CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { isNavActive } from '../../config/site';
 import { IconAtlas, IconAxiom, IconBook, IconClose, IconFeather, IconMenu, IconNote } from '../ui/Icons';
 
 const DOCK = [
-  { to: '/', label: '首页', color: 'var(--sol)', icon: IconAxiom, end: true },
-  { to: '/essays', label: '随笔', color: 'var(--ember)', icon: IconFeather },
-  { to: '/notes', label: '笔记', color: 'var(--glacier)', icon: IconNote },
-  { to: '/shelf', label: '书影音', color: 'var(--nebula)', icon: IconBook },
-  { to: '/atlas', label: '星图', color: 'var(--rose)', icon: IconAtlas },
+  { to: '/', label: '首页', hue: 'sol', icon: IconAxiom, end: true },
+  { to: '/essays', label: '随笔', hue: 'ember', icon: IconFeather },
+  { to: '/notes', label: '笔记', hue: 'glacier', icon: IconNote },
+  { to: '/shelf', label: '书影音', hue: 'nebula', icon: IconBook },
+  { to: '/atlas', label: '星图', hue: 'rose', icon: IconAtlas },
 ];
 
 interface Props {
@@ -26,12 +25,7 @@ export function OrbitDock({ open, onToggle }: Props) {
           const active = isNavActive(pathname, item);
           return (
             <li key={item.to} className="dock__cell">
-              <Link
-                to={item.to}
-                className="dock__item"
-                aria-current={active ? 'page' : undefined}
-                style={{ ['--c' as string]: item.color } as CSSProperties}
-              >
+              <Link to={item.to} className="dock__item" aria-current={active ? 'page' : undefined} data-hue={item.hue}>
                 <item.icon size={19} />
                 <span className="dock__label">{item.label}</span>
               </Link>

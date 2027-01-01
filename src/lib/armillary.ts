@@ -1,19 +1,22 @@
 /**
  * 浑天仪引擎 —— 移植自 C:\Users\xinguangchenyuan\Downloads\armillary_v2_fixed.html
  *
- * 几何、配色（BONE / GOLD / PALE）、随机种子（rng(101) 及其调用顺序）、绘制顺序
- * 与原文件逐行对应，未做「重新设计」。仅有的适配：
+ * 几何、随机种子（rng(101) 及其调用顺序）、绘制顺序与原文件对应。
+ * 各主题独立设置环线颜色、球体受光和混合方式。
  *  1. 不画原文件里的背景星空 canvas、颗粒层、暗角、HUD、图层按钮 —— 演示页的 Chrome，
  *     欢迎页本身已有星空（SkyCanvas）和颗粒层，叠两份会脏。
- *  2. 交互只保留鼠标视差（原文件的拖拽 / 方向键属于演示页交互），自转与呼吸照旧。
+ *  2. 交互保留视差和拖动旋转，自转与呼吸照旧。
  *  3. 渲染按 fps 限帧（默认 30）；所有运动的角速度都是按毫秒积分的，限帧不改变速度。
  *  4. 画布分辨率上限从 1.8 收到 1.35（原文件是独立演示页，欢迎页要和星空层共用预算）。
  */
 
+import type { Theme } from '../hooks/useTheme';
+
 const TAU = Math.PI * 2;
-const BONE = '233,232,226';
-const GOLD = '229,191,50';
-const PALE = '246,224,158';
+const PALETTE = {
+  dark: { BONE: '233,232,226', GOLD: '229,191,50', PALE: '246,224,158' },
+  light: { BONE: '94,79,61', GOLD: '145,105,43', PALE: '190,170,126' },
+};
 
 const rgba = (c: string, a: number) => `rgba(${c},${a})`;
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -157,9 +160,9 @@ const CHAINS = (() => {
 
 /** 行星（轨道半径 / 倾角 / 升交点 / 角速度 / 半径 / 初相） */
 const PLANETS = [
-  { R: 150, inc: 0.9, node: 0.4, sp: 0.00052, r: 7, ph: 0.5, col: BONE, moon: false },
-  { R: 215, inc: -0.4, node: 2.2, sp: 0.00034, r: 11, ph: 2.6, col: PALE, moon: true },
-  { R: 270, inc: 0.25, node: 4.1, sp: 0.00022, r: 8, ph: 4.2, col: BONE, moon: false },
+  { R: 150, inc: 0.9, node: 0.4, sp: 0.00052, r: 7, ph: 0.5, col: PALETTE.dark.BONE, moon: false },
+  { R: 215, inc: -0.4, node: 2.2, sp: 0.00034, r: 11, ph: 2.6, col: PALETTE.dark.PALE, moon: true },
+  { R: 270, inc: 0.25, node: 4.1, sp: 0.00022, r: 8, ph: 4.2, col: PALETTE.dark.BONE, moon: false },
 ];
 
 const orbF = (Rr: number, inc: number, node: number) => (th: number): V3 =>
@@ -208,6 +211,7 @@ interface Proj {
 }
 
 export interface ArmillaryOptions {
+  theme?: Theme;
   canvas: HTMLCanvasElement;
   /** 视差位移施加在这个元素上（相当于源文件的 .art） */
   stage?: HTMLElement;
@@ -226,6 +230,7 @@ export class Armillary {
   private fps: number;
   private maxScale: number;
   private reduced: boolean;
+  private theme: Theme;
 
   private K = 1.8;
   private raf = 0;
@@ -312,6 +317,7 @@ export class Armillary {
   };
 
   constructor(opts: ArmillaryOptions) {
+    this.theme = opts.theme ?? 'dark';
     this.canvas = opts.canvas;
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('2d context unavailable');
@@ -334,6 +340,12 @@ export class Armillary {
       this.canvas.width = px;
       this.canvas.height = px;
     }
+  }
+
+  setTheme(theme: Theme) {
+    if (this.theme === theme) return;
+    this.theme = theme;
+    if (this.running) this.render(this.lastT || this.startT);
   }
 
   start() {
@@ -443,6 +455,8 @@ export class Armillary {
   private render(t: number) {
     const ctx = this.ctx;
     const K = this.K;
+    const light = this.theme === 'light';
+    const { BONE, GOLD, PALE } = PALETTE[this.theme];
     const cyw = Math.cos(this.yaw);
     const syw = Math.sin(this.yaw);
     const pit = this.pitch + this.wobble * 0.07 * Math.sin(t * 0.00017);
@@ -522,8 +536,8 @@ export class Armillary {
       ctx.stroke(pf);
     };
 
-    ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, CX, CY, 190, GOLD, 0.28);
+    ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
+    glow(ctx, CX, CY, 190, GOLD, light ? 0.13 : 0.28);
     ctx.globalCompositeOperation = 'source-over';
 
     /* ① 天球恒星与星座（最远的一层） */
@@ -668,7 +682,7 @@ export class Armillary {
     }
 
     /* ⑦ 光珠 */
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
     const beads: Array<[(th: number) => V3, number, string, number]> = [
       [ecl(330, TILT), t * 0.00032, GOLD, 34],
       [eq(R0), -t * 0.00021, BONE, 24],
@@ -677,7 +691,7 @@ export class Armillary {
     ];
     for (const [f, th, c, g] of beads) {
       const q = pr(f)(th);
-      glow(ctx, q.x, q.y, g * q.s, c, 0.9);
+      glow(ctx, q.x, q.y, g * q.s, c, light ? 0.48 : 0.9);
     }
     ctx.globalCompositeOperation = 'source-over';
     for (const [f, th] of beads) {
@@ -710,7 +724,7 @@ export class Armillary {
     ring(pr(gyro(78, t, 0.00033, 0.00021, 0)), 90, BONE, 0.7, 0.55, 0.2);
     ring(pr(gyro(100, t, -0.00027, 0.00029, 1.7)), 110, BONE, 0.6, 0.45, 0.16);
     ring(pr(gyro(122, t, 0.00019, -0.00023, 3.1)), 130, GOLD, 0.7, 0.5, 0.16);
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
     for (let i = 0; i < 40; i += 1) {
       const a = (i / 40) * TAU + t * 0.00004;
       const l = 16 + 13 * Math.sin(t * 0.001 * (1 + (i % 5) * 0.3) + i) + (i % 5 === 0 ? 20 : 0);
@@ -727,8 +741,8 @@ export class Armillary {
     ctx.globalCompositeOperation = 'source-over';
     const g2 = ctx.createRadialGradient(CX - 8, CY - 10, 2, CX, CY, 40);
     g2.addColorStop(0, '#fff');
-    g2.addColorStop(0.7, '#e9e8e2');
-    g2.addColorStop(1, '#8d8f8d');
+    g2.addColorStop(0.7, light ? '#f9f0dc' : '#e9e8e2');
+    g2.addColorStop(1, light ? '#b99b68' : '#8d8f8d');
     ctx.fillStyle = g2;
     ctx.beginPath();
     ctx.arc(CX, CY, 38, 0, TAU);
@@ -801,7 +815,7 @@ export class Armillary {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(Math.atan2(-Ly, Lx));
-    ctx.fillStyle = 'rgba(26,28,32,.96)';
+    ctx.fillStyle = this.theme === 'light' ? 'rgba(101,88,69,.94)' : 'rgba(26,28,32,.96)';
     ctx.beginPath();
     ctx.arc(0, 0, R, 0, TAU);
     ctx.fill();
@@ -811,7 +825,7 @@ export class Armillary {
     ctx.ellipse(0, 0, Math.max(0.01, R * Math.abs(Lz)), R, 0, Math.PI / 2, -Math.PI / 2, Lz < 0);
     ctx.fill();
     ctx.lineWidth = 0.7;
-    ctx.strokeStyle = rgba(col, rim);
+    ctx.strokeStyle = rgba(this.theme === 'light' ? PALETTE.light.GOLD : col, rim);
     ctx.beginPath();
     ctx.arc(0, 0, R, 0, TAU);
     ctx.stroke();

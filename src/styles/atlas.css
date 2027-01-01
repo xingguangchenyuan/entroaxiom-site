@@ -76,6 +76,9 @@
 
 /* ---------- 星盘 ---------- */
 .chart {
+  --chart-core: #000;
+  --chart-highlight: #f7e1a0;
+  --chart-edge: var(--chart-highlight);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: 24px;
@@ -117,7 +120,7 @@
   min-height: 180px;
   overflow-wrap: anywhere;
 }
-.chart__card-meta { display: flex; justify-content: space-between; font-size: var(--t-sm); margin-bottom: 8px; }
+.chart__card-meta { display: flex; justify-content: space-between; font-size: var(--t-sm); margin-bottom: 8px; color: var(--hue); }
 .chart__card-meta time { color: var(--dust); }
 .chart__card-title {
   font-family: var(--font-display);
@@ -169,6 +172,91 @@
 .trail__title { overflow-wrap: anywhere; }
 .trail__dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); border: 2px solid var(--void); }
 .trail__mod { font-size: var(--t-xs); color: var(--c); }
+
+html[data-theme='light'] .atlas-head__title {
+  background-image: linear-gradient(90deg, var(--ember-ink), var(--rose-ink) 48%, var(--nebula-ink));
+}
+html[data-theme='light'] .atlas-head .latin,
+html[data-theme='light'] .trail__m { color: var(--rose-ink); }
+html[data-theme='light'] .atlas-legend__item {
+  border-color: color-mix(in srgb, var(--hue) 72%, var(--line-2));
+  background: color-mix(in srgb, var(--hue) 5%, var(--surface-raised));
+  color: var(--hue);
+}
+html[data-theme='light'] .atlas-legend__item i {
+  box-shadow: inset 0 0 0 0.7px var(--hue);
+}
+html[data-theme='light'] .atlas-legend__item[aria-pressed='false'] {
+  opacity: 1;
+  border-style: dashed;
+  border-color: var(--control-border);
+  background: transparent;
+}
+html[data-theme='light'] .atlas-legend__item[aria-pressed='false'] i {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hue);
+}
+html[data-theme='light'] .chart {
+  --chart-core: var(--surface-raised);
+  --chart-highlight: var(--gold-ink);
+  --chart-edge: var(--gold-far);
+}
+html[data-theme='light'] .chart__line { stroke-opacity: 0.84; }
+html[data-theme='light'] .chart__ring { stroke: rgba(117, 97, 67, 0.2); }
+html[data-theme='light'] .chart__spoke { stroke: rgba(117, 97, 67, 0.17); }
+html[data-theme='light'] .chart__label {
+  paint-order: stroke fill;
+  stroke: var(--page-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+html[data-theme='light'] .chart__core { filter: drop-shadow(0 0 14px rgba(132, 100, 49, 0.17)); }
+html[data-theme='light'] .chart__core-t { fill: var(--gold-ink); }
+html[data-theme='light'] .chart__star .chart__dot {
+  stroke: var(--hue);
+  stroke-width: 1.5;
+  animation: none;
+}
+html[data-theme='light'] .chart__halo { opacity: 0.09; }
+html[data-theme='light'] .chart__star:is(:hover, :focus-visible, .is-lit) .chart__halo { opacity: 0.27; }
+html[data-theme='light'] .chart__star:focus-visible .chart__dot {
+  stroke: var(--focus-ring);
+  stroke-width: 2.5;
+}
+html[data-theme='light'] .chart__star:focus-visible .chart__halo {
+  stroke: var(--focus-ring);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  fill-opacity: 0.27;
+  opacity: 1;
+}
+html[data-theme='light'] .chart.is-focused .chart__star:not(.is-lit, :focus-visible) { opacity: 0.8; }
+html[data-theme='light'] .chart__card {
+  background: var(--surface-raised);
+  border-color: var(--line-2);
+  box-shadow: 0 16px 40px -30px rgba(56, 45, 33, 0.28);
+  backdrop-filter: none;
+}
+html[data-theme='light'] .chart__card-list a { color: var(--hue); border-left-color: var(--hue); }
+html[data-theme='light'] .chart__card-list a:hover { color: var(--hue-hi); }
+html[data-theme='light'] .chart__hint { color: var(--text-muted); }
+html[data-theme='light'] .atlas-constellations__title { color: var(--text-muted); }
+html[data-theme='light'] .trail__dot {
+  border-color: var(--surface-raised);
+  box-shadow: 0 0 0 0.5px var(--hue);
+}
+html[data-theme='light'] .trail__mod { color: var(--hue); }
+html[data-theme='light'] .nebula-cloud {
+  background: radial-gradient(closest-side, rgba(223, 218, 230, 0.31), transparent);
+}
+html[data-theme='light'] .nebula-cloud__tag {
+  color: color-mix(in srgb, var(--hue) 78%, var(--text));
+  opacity: 1;
+}
+html[data-theme='light'] .nebula-cloud__tag:hover {
+  color: var(--hue);
+  text-shadow: none;
+}
 
 /* ---------- 星云（标签云） ---------- */
 .nebula-cloud {

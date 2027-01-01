@@ -1,9 +1,22 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#03040a" />
+    <style>
+      html { color-scheme: dark; background: var(--page-bg, #03040a); color: var(--text, #efe8da); }
+      html[data-theme='light'] { color-scheme: light; background: var(--page-bg, #faf9f6); color: var(--text, #302a26); }
+    </style>
+    <script>
+      // 在主样式表和 React 加载前确定首帧，偏好不可读时沿用默认深色。
+      try {
+        if (localStorage.getItem('entroaxiom:theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+          document.querySelector('meta[name="theme-color"]').content = '#faf9f6';
+        }
+      } catch {}
+    </script>
     <meta name="description" content="entroaxiom — 在无序的熵变中，确立世界的公理。一座私人星仪：随笔、学习笔记、书影音、文件库与留言彗星。" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="__SITE_URL__/og-image.png" />
@@ -30,7 +43,7 @@
   <body>
     <div id="root"></div>
     <noscript>
-      <p style="margin:0;padding:48px 24px;color:#efe8da;background:#03040a;font:16px/1.7 system-ui,sans-serif;text-align:center">
+      <p style="margin:0;padding:48px 24px;font:16px/1.7 system-ui,sans-serif;text-align:center">
         entroaxiom 是一座需要 JavaScript 才能运行的星仪。请在浏览器里启用 JavaScript 后刷新页面。
       </p>
     </noscript>

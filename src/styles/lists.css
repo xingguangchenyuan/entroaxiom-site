@@ -10,6 +10,7 @@
    左边是这颗天体，中间是「铭文 + 标题」和「箴言 + 描述」两栏（竖发丝线分开），
    右边是读数与演示标记。整条压在一条 1px 基线上，下面的内容立刻开始。 */
 .mod-head {
+  --c: var(--hue-graphic);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: clamp(22px, 3.2vw, 44px);
@@ -126,7 +127,7 @@
   box-shadow: 0 0 10px var(--c);
 }
 .mod-head__latin {
-  color: var(--c);
+  color: var(--hue);
   font-size: var(--t-xs);
   margin: 0 0 6px;
 }
@@ -135,7 +136,7 @@
   margin: 0;
   line-height: 1.02;
   white-space: nowrap;
-  background: linear-gradient(100deg, var(--bone) 30%, var(--c));
+  background: linear-gradient(100deg, var(--text) 30%, var(--hue));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -239,6 +240,62 @@
   .filter-row { column-gap: 5px; }
   .filter-row .chip { padding-inline: 2px; gap: 4px; }
 }
+
+/* 浅色栏目页用中性纸面承接原有的章节与星体层次。 */
+html[data-theme='light'] .mod-head__sphere {
+  box-shadow:
+    0 8px 28px -14px color-mix(in srgb, var(--c) 36%, transparent),
+    inset -12px -14px 24px rgba(65, 48, 30, 0.26),
+    inset 4px 5px 13px rgba(255, 255, 255, 0.65);
+}
+html[data-theme='light'] .mod-head__motto { color: var(--text); }
+html[data-theme='light'] .mod-head__moon { background: var(--surface-raised); }
+html[data-theme='light'] .mod-head__count .led { box-shadow: inset 0 0 0 0.7px var(--hue); }
+html[data-theme='light'] .filter-row .chip[aria-pressed='true'] { color: var(--hue); }
+html[data-theme='light'] .ember-line__y,
+html[data-theme='light'] .ember-line__mon,
+html[data-theme='light'] .ember-card__category,
+html[data-theme='light'] .ember-card:is(:hover, :focus-visible) .ember-card__title,
+html[data-theme='light'] .ember-line__spark { color: var(--ember-ink); }
+html[data-theme='light'] .ember-line__spark {
+  background: var(--ember);
+  box-shadow: 0 0 0 3px rgba(152, 77, 53, 0.13), inset 0 0 0 0.8px var(--ember-ink);
+}
+html[data-theme='light'] .ember-card__sum,
+html[data-theme='light'] .frost-card__sum { color: var(--text); }
+html[data-theme='light'] .ember-line__list::before {
+  background: linear-gradient(var(--ember-ink), color-mix(in srgb, var(--ember-ink) 36%, transparent) 68%, transparent);
+}
+html[data-theme='light'] .frost-card {
+  border-color: rgba(48, 106, 120, 0.27);
+  background:
+    linear-gradient(135deg, rgba(159, 214, 224, 0.18), transparent 45%),
+    var(--surface-raised);
+  box-shadow: 0 12px 36px -28px rgba(45, 65, 72, 0.26);
+}
+html[data-theme='light'] .frost-card::before {
+  background:
+    repeating-linear-gradient(60deg, transparent 0 22px, rgba(48, 106, 120, 0.055) 22px 23px),
+    repeating-linear-gradient(-60deg, transparent 0 22px, rgba(48, 106, 120, 0.055) 22px 23px);
+}
+html[data-theme='light'] .frost-card:is(:hover, :focus-visible) { border-color: var(--glacier-ink); }
+html[data-theme='light'] .belt-spectrum__bar { background: var(--surface-muted); }
+html[data-theme='light'] .belt-spectrum__bar span { box-shadow: none; }
+html[data-theme='light'] .belt-spectrum__total { color: var(--gold-ink); }
+html[data-theme='light'] .belt__row {
+  background: linear-gradient(90deg, rgba(132, 100, 49, 0.055), transparent 66%);
+}
+html[data-theme='light'] .belt__row:is(:hover, :focus-visible) {
+  border-color: var(--gold-ink);
+  background: linear-gradient(90deg, rgba(132, 100, 49, 0.11), rgba(132, 100, 49, 0.015));
+}
+html[data-theme='light'] .belt__gauge { background: var(--line); }
+html[data-theme='light'] .rock__body {
+  fill: color-mix(in srgb, var(--c) 36%, var(--surface-raised));
+  stroke: color-mix(in srgb, var(--c) 40%, var(--text));
+  filter: none;
+}
+html[data-theme='light'] .rock__pit { fill: var(--line); }
 
 /* ---------- 随笔：余烬时间线 ---------- */
 .ember-line__year {
@@ -393,7 +450,7 @@
 .frost-card__cat {
   font-size: 0.8125rem;
   letter-spacing: 0.06em;
-  color: var(--glacier);
+  color: var(--glacier-ink);
 }
 .frost-card__title {
   font-family: var(--font-display);
@@ -526,7 +583,7 @@
   height: 52px;
   flex: none;
 }
-.rock svg { position: absolute; inset: 0; transition: transform var(--dur-3) var(--ease-out); overflow: visible; }
+.rock svg { position: absolute; inset: 0; margin: auto; max-height: 100%; transition: transform var(--dur-3) var(--ease-out); overflow: visible; }
 .rock__body {
   fill: color-mix(in srgb, var(--c) 22%, #0b0d14);
   stroke: var(--c);

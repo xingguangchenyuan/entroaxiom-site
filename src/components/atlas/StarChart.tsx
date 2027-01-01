@@ -183,10 +183,10 @@ export function StarChart({ entries, hidden, tag, onTag }: Props) {
       >
         <defs>
           <radialGradient id="chart-core">
-            <stop offset="0" stopColor="#000" />
-            <stop offset="0.7" stopColor="#000" />
-            <stop offset="0.86" stopColor="#f7e1a0" stopOpacity="0.55" />
-            <stop offset="1" stopColor="#ab93ff" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--chart-core)" />
+            <stop offset="0.7" stopColor="var(--chart-core)" />
+            <stop offset="0.86" stopColor="var(--chart-edge)" stopOpacity="0.55" />
+            <stop offset="1" stopColor="var(--mist-lilac)" stopOpacity="0" />
           </radialGradient>
         </defs>
         {/* 同心时间环 */}
@@ -198,21 +198,26 @@ export function StarChart({ entries, hidden, tag, onTag }: Props) {
           const a = -Math.PI / 2 + (i * Math.PI * 2) / KINDS.length;
           const mid = a + Math.PI / KINDS.length;
           return (
-            <g key={k}>
+            <g key={k} data-hue={worldByKey[k].hue}>
               <line x1={C + Math.cos(a) * R_IN} y1={C + Math.sin(a) * R_IN} x2={C + Math.cos(a) * (R_OUT + 30)} y2={C + Math.sin(a) * (R_OUT + 30)} className="chart__spoke" />
-              <text x={C + Math.cos(mid) * (R_OUT + 34)} y={C + Math.sin(mid) * (R_OUT + 34)} className="chart__label" style={{ fill: worldByKey[k].color }} textAnchor="middle" dominantBaseline="middle">
+              <text x={C + Math.cos(mid) * (R_OUT + 34)} y={C + Math.sin(mid) * (R_OUT + 34)} className="chart__label" fill="var(--hue)" textAnchor="middle" dominantBaseline="middle">
                 {worldByKey[k].latin.toUpperCase()} · {worldByKey[k].module}
               </text>
             </g>
           );
         })}
+        {lines.map(([a, b], i) => (
+          <line
+            key={i}
+            x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+            className="chart__line"
+            data-hue={worldByKey[a.e.kind].hue}
+            stroke={tag ? 'var(--chart-highlight)' : 'var(--hue)'}
+          />
+        ))}
         <circle cx={C} cy={C} r={R_IN} fill="url(#chart-core)" className="chart__core" />
         <text x={C} y={C - 6} className="chart__core-t" textAnchor="middle">NUNC</text>
         <text x={C} y={C + 16} className="chart__core-s" textAnchor="middle">此刻</text>
-
-        {lines.map(([a, b], i) => (
-          <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="chart__line" style={{ stroke: tag ? '#f7e1a0' : a.color }} />
-        ))}
 
         {visible.map((s, i) => {
           const on = litSet.has(s) || selected === s;
@@ -222,6 +227,7 @@ export function StarChart({ entries, hidden, tag, onTag }: Props) {
               className={`chart__star${on ? ' is-lit' : ''}`}
               transform={`translate(${s.x} ${s.y})`}
               style={{ ['--c' as string]: s.color } as CSSProperties}
+              data-hue={worldByKey[s.e.kind].hue}
               tabIndex={tabStop === s ? 0 : -1}
               role="link"
               aria-label={`${worldByKey[s.e.kind].module}：${s.e.title}`}
@@ -248,7 +254,7 @@ export function StarChart({ entries, hidden, tag, onTag }: Props) {
       <div className="chart__card" id="chart-preview" ref={cardRef} aria-live="polite" tabIndex={-1}>
         {selected ? (
           <>
-            <p className="chart__card-meta" style={{ color: selected.color }}>
+            <p className="chart__card-meta" data-hue={worldByKey[selected.e.kind].hue}>
               {worldByKey[selected.e.kind].module}
               {selected.e.date && <time>{selected.e.date.slice(0, 10)}</time>}
             </p>
@@ -269,7 +275,7 @@ export function StarChart({ entries, hidden, tag, onTag }: Props) {
             <ul className="chart__card-list" role="list">
               {lit.map((s) => (
                 <li key={`${s.e.kind}:${s.e.id}`}>
-                  <Link to={s.e.to} style={{ ['--c' as string]: s.color } as CSSProperties}>{s.e.title}</Link>
+                  <Link to={s.e.to} style={{ ['--c' as string]: s.color } as CSSProperties} data-hue={worldByKey[s.e.kind].hue}>{s.e.title}</Link>
                 </li>
               ))}
             </ul>

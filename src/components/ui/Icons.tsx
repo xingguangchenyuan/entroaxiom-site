@@ -30,6 +30,8 @@ export const IconArrow = (p: IconProps) => base(<path d="M5 12h14m-5-5 5 5-5 5" 
 export const IconBack = (p: IconProps) => base(<path d="M19 12H5m5-5-5 5 5 5" />, p);
 export const IconClose = (p: IconProps) => base(<path d="m6 6 12 12M18 6 6 18" />, p);
 export const IconMenu = (p: IconProps) => base(<path d="M4 8h16M4 16h16" />, p);
+export const IconSun = (p: IconProps) => base(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></>, p);
+export const IconMoon = (p: IconProps) => base(<path d="M20.7 14.3A9 9 0 0 1 9.7 3.3a9 9 0 1 0 11 11Z" />, p);
 export const IconLock = (p: IconProps) => base(<><rect x="5" y="11" width="14" height="9" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>, p);
 export const IconKey = (p: IconProps) => base(<><circle cx="8" cy="15" r="3.5" /><path d="m10.5 12.5 8-8m-3 3 2.5 2.5" /></>, p);
 export const IconPlus = (p: IconProps) => base(<path d="M12 5v14M5 12h14" />, p);

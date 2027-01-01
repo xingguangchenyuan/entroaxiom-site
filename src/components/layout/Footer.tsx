@@ -41,7 +41,7 @@ export function Footer() {
               </defs>
               <circle cx="20" cy="20" r="14" fill="#1b1f33" />
               <g clipPath="url(#moon-clip)">
-                <path d={moon.path} fill="var(--sol-hi)" />
+                <path d={moon.path} fill="var(--moon-lit)" />
               </g>
               <circle cx="20" cy="20" r="14" fill="none" stroke="var(--line-3)" />
             </svg>

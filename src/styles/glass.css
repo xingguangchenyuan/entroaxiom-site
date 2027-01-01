@@ -27,18 +27,15 @@
   transition: opacity var(--dur-2);
   pointer-events: none;
 }
-/* ---------- 低开销档 ----------
-   html[data-perf='low'] 由 SkyCanvas 设置：自适应降采样触发（GPU 确实吃紧）或浏览器开了省流量时。
-   backdrop-filter 要在每帧重绘的 WebGL 背景上实时模糊，是全站最贵的样式之一；
-   这个档位统一关掉它，并把半透明底加深一档，补回关掉模糊后的可读性。机器不吃力时不受影响。 */
+/* 低开销档关闭实时模糊，并提高面板的不透明度。 */
 html[data-perf='low'] * {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 html[data-perf='low'] .glass { background: var(--glass-fill-2); }
-html[data-perf='low'] .nav__bar { background: rgba(8, 10, 22, 0.86); }
-html[data-perf='low'] .nav.is-condensed .nav__bar { background: var(--abyss); }
-html[data-perf='low'] .chart__card { background: rgba(6, 7, 14, 0.88); }
+html[data-perf='low'] .nav__bar { background: var(--nav-bg); }
+html[data-perf='low'] .nav.is-condensed .nav__bar { background: var(--surface); }
+html[data-perf='low'] .chart__card { background: var(--surface-raised); }
 
 .glass--sm { border-radius: var(--r-md); }
 .glass--pill { border-radius: var(--r-pill); }
@@ -53,7 +50,7 @@ html[data-perf='low'] .chart__card { background: rgba(6, 7, 14, 0.88); }
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 44px; padding: 0 22px;
   border-radius: var(--r-pill);
-  color: var(--void);
+  color: var(--on-accent);
   background: linear-gradient(180deg, var(--hue-hi), var(--k));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--k) 60%, #fff 10%), 0 10px 30px -10px color-mix(in srgb, var(--k) 80%, transparent);
   font-weight: 600; font-size: var(--t-sm); letter-spacing: 0.06em;
@@ -71,6 +68,21 @@ html[data-perf='low'] .chart__card { background: rgba(6, 7, 14, 0.88); }
 }
 .knob--dark:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 70%, transparent), 0 0 24px -6px color-mix(in srgb, var(--hue) 60%, transparent); color: var(--hue-hi); }
 .knob--danger { --k: #ef6a6a; --hue-hi: #ffb3b3; }
+html[data-theme='light'] .knob:not(.knob--dark) {
+  background: var(--k);
+  box-shadow: 0 4px 12px -5px color-mix(in srgb, var(--k) 42%, transparent);
+}
+html[data-theme='light'] .knob:hover { filter: brightness(0.92); }
+html[data-theme='light'] .knob--danger { --k: var(--error); }
+html[data-theme='light'] .knob--dark {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--control-border);
+}
+html[data-theme='light'] .knob--dark:hover {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hue);
+  filter: none;
+}
 .knob--sm { min-height: 36px; padding: 0 16px; font-size: var(--t-xs); }
 .knob--lg { min-height: 54px; padding: 0 30px; font-size: var(--t-md); }
 .knob--block { display: flex; width: 100%; }
@@ -91,7 +103,7 @@ html[data-perf='low'] .chart__card { background: rgba(6, 7, 14, 0.88); }
   display: flex; align-items: center; gap: 10px;
   min-height: 48px; padding: 0 16px;
   border-radius: var(--r-pill);
-  background: rgba(3, 4, 10, 0.55);
+  background: var(--field-bg);
   box-shadow: inset 0 0 0 1px var(--line-2), inset 0 6px 14px rgba(0, 0, 0, 0.4);
   transition: box-shadow var(--dur-2);
 }
@@ -116,6 +128,17 @@ html[data-perf='low'] .chart__card { background: rgba(6, 7, 14, 0.88); }
 .slot:is(input, textarea)[aria-invalid='true'] {
   box-shadow: inset 0 0 0 1px var(--ember), inset 0 6px 14px rgba(0, 0, 0, 0.4);
 }
+html[data-theme='light'] .slot {
+  box-shadow: inset 0 0 0 1px var(--control-border), inset 0 2px 4px rgba(66, 44, 23, 0.04);
+}
+html[data-theme='light'] .slot:focus-within {
+  box-shadow: inset 0 0 0 2px var(--hue), 0 0 0 3px color-mix(in srgb, var(--hue) 12%, transparent);
+}
+html[data-theme='light'] .slot[aria-invalid='true'] { --hue: var(--error); box-shadow: inset 0 0 0 2px var(--error); }
+html[data-theme='light'] .slot[aria-invalid='true']:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
 .slot input[type='search']::-webkit-search-cancel-button { display: none; }
 .search-box__clear { color: var(--dust); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
 .search-box__clear:hover { color: var(--bone); background: var(--line); }
@@ -131,10 +154,13 @@ html[data-perf='low'] .chart__card { background: rgba(6, 7, 14, 0.88); }
 }
 .chip:hover { color: var(--bone); box-shadow: inset 0 0 0 1px var(--line-3); }
 .chip[aria-pressed='true'], .chip.is-on {
-  color: var(--void); background: var(--hue);
+  color: var(--on-accent); background: var(--hue);
   box-shadow: 0 0 22px -4px color-mix(in srgb, var(--hue) 80%, transparent);
 }
 .chip__n { font-family: var(--font-mono); font-size: 0.72em; opacity: 0.7; }
+html[data-theme='light'] .chip { box-shadow: inset 0 0 0 1px var(--control-border); }
+html[data-theme='light'] .chip:is(:hover, [aria-pressed='true'], .is-on) { box-shadow: inset 0 0 0 1px var(--hue); }
+html[data-theme='light'] .chip__n { opacity: 1; }
 
 .tag {
   display: inline-flex; align-items: center; gap: 6px;
@@ -152,7 +178,7 @@ html[data-perf='low'] .chart__card { background: rgba(6, 7, 14, 0.88); }
   position: relative; display: inline-grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   padding: 4px; border-radius: var(--r-pill);
-  background: rgba(3, 4, 10, 0.55);
+  background: var(--field-bg);
   box-shadow: inset 0 0 0 1px var(--line-2);
 }
 .seg__thumb {
@@ -179,6 +205,8 @@ html[data-perf='low'] .chart__card { background: rgba(6, 7, 14, 0.88); }
 }
 .seg__item:has(:checked) { color: var(--hue-hi); }
 .seg__item:has(:focus-visible) { outline: 2px solid var(--hue-hi); outline-offset: 2px; }
+html[data-theme='light'] .seg { background: var(--surface-muted); box-shadow: inset 0 0 0 1px var(--control-border); }
+html[data-theme='light'] .seg__thumb { background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--hue); }
 
 .led { width: 7px; height: 7px; border-radius: 50%; background: var(--hue); box-shadow: 0 0 10px var(--hue); display: inline-block; }
 .readout { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--dust); letter-spacing: 0.08em; }
@@ -191,5 +219,5 @@ html[data-perf='low'] .chart__card { background: rgba(6, 7, 14, 0.88); }
 .horizon::after {
   content: ''; position: absolute; left: 50%; top: 50%;
   width: 7px; height: 7px; transform: translate(-50%, -50%) rotate(45deg);
-  background: var(--void); box-shadow: inset 0 0 0 1px var(--hue);
+  background: var(--page-bg); box-shadow: inset 0 0 0 1px var(--hue);
 }

@@ -98,24 +98,6 @@
 @media (max-width: 860px) {
   .mobile-menu {
     padding: 10px;
-    /* 菜单正下方就是每帧重绘的星空和星系标签。原来那层 0.92 的玻璃底会把下层的字
-       隐约透上来，而且字跟着动画一直在游走，盯久了晕。
-       这里直接做成不透明的底面：哪怕只剩 2% 的透出量，在这么暗的底子上也够读出字形。
-       靠一层自上而下的渐变补回深度，不至于变成一块死板的色块。 */
-    --menu-bg:
-      radial-gradient(140% 96% at 50% -18%, rgba(52, 60, 100, 0.6), transparent 74%),
-      linear-gradient(180deg, #0a0c1a, #05060e);
-    background: var(--menu-bg);
-    /* 底子既然不透光，背景模糊就只剩开销：全站最贵的 backdrop-filter 叠在 WebGL 画布上，
-       手机每帧都要重算一次，直接关掉。 */
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  /* 低性能档会把 .glass 统一换回半透明底（见 glass.css 的 html[data-perf='low'] 段），
-     这里必须压住它，否则叠在星空上又会透字 */
-  html[data-perf='low'] .glass.mobile-menu {
-    background: var(--menu-bg);
   }
 
   .mobile-menu__list {

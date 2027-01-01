@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Link, useLocation } from 'react-router-dom';
 import { isNavActive, navItems, SITE_NAME, copy } from '../../config/site';
@@ -7,6 +7,7 @@ import { usePalette } from '../../hooks/usePalette';
 import { AxiomMark } from './AxiomMark';
 import { MobileMenu } from './MobileMenu';
 import { OrbitDock } from './OrbitDock';
+import { ThemeToggle } from './ThemeToggle';
 import { AccountButton } from '../auth/AccountButton';
 import { IconDrift, IconMenu, IconClose, IconSearch } from '../ui/Icons';
 
@@ -93,7 +94,7 @@ export function TopNav() {
                 key={item.to}
                 to={item.to}
                 className="nav__link"
-                style={{ ['--c' as string]: item.color ?? 'var(--sol)' } as CSSProperties}
+                data-hue={item.hue}
                 aria-current={isNavActive(pathname, item) ? 'page' : undefined}
               >
                 <span className="nav__star" aria-hidden="true" />
@@ -112,6 +113,7 @@ export function TopNav() {
             <button type="button" className="nav__tool nav__drift" onClick={drift} aria-label="漂流：随机去一篇内容" title="漂流">
               <IconDrift size={18} />
             </button>
+            <ThemeToggle />
             <AccountButton />
             <Popover.Trigger
               className="nav__tool nav__menu-toggle menu-toggle"
